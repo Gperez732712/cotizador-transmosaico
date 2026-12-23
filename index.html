@@ -214,14 +214,100 @@
       display: flex; justify-content: space-between; font-size: 12px; color: #475569;
     }
 
+
+    /* ===== MODAL VISTA PREVIA PDF ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 25, 43, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 16px;
+      z-index: 9999;
+      overflow-y: auto;
+    }
+    .modal-content {
+      background: #f8fafc;
+      border-radius: 14px;
+      max-width: 880px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .modal-toolbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-body {
+      padding: 20px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+
+    @page {
+      size: letter portrait;
+      margin: 0.35in;
+    }
+
     @media print {
-      body * { visibility: hidden; }
-      #pdf-print-area, #pdf-print-area * { visibility: visible; }
-      #pdf-print-area {
-        position: absolute; left: 0; top: 0; width: 100%;
-        padding: 0; margin: 0; border: none;
+      html, body {
+        width: 8.5in;
+        height: 11in;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
-      #pdf-template { border: none; box-shadow: none; max-width: 100%; padding: 16px; }
+      body * { visibility: hidden !important; }
+      #pdf-modal, #pdf-modal * { visibility: visible !important; }
+      #pdf-modal {
+        position: static !important;
+        background: #fff !important;
+        backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      .modal-content {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+        background: #fff !important;
+      }
+      .modal-toolbar { display: none !important; }
+      .modal-body {
+        padding: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #pdf-template {
+        border: none !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 10px 14px !important;
+        margin: 0 !important;
+        font-size: 11.5px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      #pdf-template .pdf-header { padding-bottom: 8px !important; margin-bottom: 10px !important; }
+      #pdf-template .pdf-brand { font-size: 20px !important; }
+      #pdf-template .pdf-section { margin: 10px 0 !important; }
+      #pdf-template .pdf-section-title { padding: 4px 8px !important; margin-bottom: 6px !important; font-size: 12px !important; }
+      #pdf-template table th, #pdf-template table td { padding: 5px 6px !important; font-size: 11px !important; }
+      #pdf-template .pdf-total-box { padding: 10px 14px !important; font-size: 16px !important; }
+      #pdf-template .pdf-total-box span:last-child { font-size: 20px !important; }
+      #pdf-template .pdf-footer { margin-top: 14px !important; padding-top: 8px !important; font-size: 11px !important; }
     }
   </style>
 </head>
@@ -485,13 +571,7 @@
           </div>
         </div>
 
-        <!-- VISTA PREVIA PDF -->
-        <div class="card" id="card-pdf-preview">
-          <h2>Vista Previa de Cotización para Cliente (Formato Oficial PDF)</h2>
-          <div id="pdf-print-area">
-            <div id="pdf-template"></div>
-          </div>
-        </div>
+
       </div>
 
     </div>
@@ -1033,12 +1113,33 @@
   }
 
   function togglePDFPreview() {
-    document.getElementById("card-pdf-preview").scrollIntoView({ behavior: "smooth" });
+    renderPDFPreview();
+    document.getElementById("pdf-modal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function cerrarPDFPreview() {
+    document.getElementById("pdf-modal").classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  function imprimirDesdeModal() {
+    renderPDFPreview();
+    window.print();
   }
 
   function imprimirPDF() {
     renderPDFPreview();
-    window.print();
+    const modal = document.getElementById("pdf-modal");
+    const estabaOculto = modal.classList.contains("hidden");
+    modal.classList.remove("hidden");
+    setTimeout(() => {
+      window.print();
+      if (estabaOculto) {
+        modal.classList.add("hidden");
+        document.body.style.overflow = "";
+      }
+    }, 120);
   }
 
   function copiarWhatsApp() {
@@ -1292,5 +1393,24 @@ WhatsApp: +503 7908-2488`;
     return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
 </script>
+
+<!-- MODAL VISTA PREVIA PDF (Oculto por defecto; tamaño 1 página Carta) -->
+<div id="pdf-modal" class="modal-overlay hidden" onclick="if(event.target===this) cerrarPDFPreview()">
+  <div class="modal-content">
+    <div class="modal-toolbar">
+      <strong>Vista Previa — Cotización Formato Cliente (1 página Carta)</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-green btn-sm" onclick="imprimirDesdeModal()">🖨 Imprimir / Guardar PDF</button>
+        <button class="btn btn-outline btn-sm" onclick="cerrarPDFPreview()" style="color:#0f172a;">✕ Cerrar</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div id="pdf-print-area">
+        <div id="pdf-template"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
