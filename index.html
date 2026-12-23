@@ -706,11 +706,7 @@
     { categoria: "Local", origen: "San Salvador", destino: "San Miguel", kmIda: 148.50, fuente: "Hoja Costeo de rutas" },
     { categoria: "Local", origen: "San Salvador", destino: "Santa Ana", kmIda: 64.76, fuente: "Hoja Costeo de rutas" },
     { categoria: "Local", origen: "San Salvador", destino: "Zacatecoluca", kmIda: 56.71, fuente: "Hoja Costeo de rutas" },
-    { categoria: "Local", origen: "San Salvador", destino: "Aeropuerto", kmIda: 47.00, fuente: "Hoja Costeo de rutas" },
-    { categoria: "Local", origen: "San Salvador, La Gloria", destino: "San Salvador, Estadio Cuscatlán", kmIda: 8.50, fuente: "Referencia ES" },
-    { categoria: "Local", origen: "San Salvador, Estadio Cuscatlán", destino: "Soyapango, Plaza Mundo", kmIda: 10.50, fuente: "Referencia ES" },
-    { categoria: "Local", origen: "Soyapango, Plaza Mundo", destino: "Apopa, Plaza Mundo", kmIda: 16.00, fuente: "Referencia ES" },
-    { categoria: "Local", origen: "Apopa, Plaza Mundo", destino: "San Salvador, La Gloria", kmIda: 11.50, fuente: "Referencia ES" }
+    { categoria: "Local", origen: "San Salvador", destino: "Aeropuerto", kmIda: 47.00, fuente: "Hoja Costeo de rutas" }
   ];
 
   let cotizacionesBD = JSON.parse(localStorage.getItem(STORAGE_KEYS.BD)) || [];
@@ -813,16 +809,16 @@
     calcular();
   }
 
-  function cargarCasoPrueba() {
+  async function cargarCasoPrueba() {
     tramos = [
-      { origen: "San Salvador, La Gloria", destino: "San Salvador, Estadio Cuscatlán", hora: "23:00", kmIda: 8.50, duracionMin: 25, fuente: "Catálogo" },
-      { origen: "San Salvador, Estadio Cuscatlán", destino: "Soyapango, Plaza Mundo", hora: "00:00", kmIda: 10.50, duracionMin: 28, fuente: "Catálogo" },
-      { origen: "Soyapango, Plaza Mundo", destino: "Apopa, Plaza Mundo", hora: "01:00", kmIda: 16.00, duracionMin: 35, fuente: "Catálogo" },
-      { origen: "Apopa, Plaza Mundo", destino: "San Salvador, La Gloria", hora: "02:00", kmIda: 11.50, duracionMin: 26, fuente: "Catálogo" }
+      { origen: "San Salvador, La Gloria", destino: "San Salvador, Estadio Cuscatlán", hora: "23:00", kmIda: 0, duracionMin: 0, fuente: "Buscando OSRM..." },
+      { origen: "San Salvador, Estadio Cuscatlán", destino: "Soyapango, Plaza Mundo", hora: "00:00", kmIda: 0, duracionMin: 0, fuente: "Buscando OSRM..." },
+      { origen: "Soyapango, Plaza Mundo", destino: "Apopa, Plaza Mundo", hora: "01:00", kmIda: 0, duracionMin: 0, fuente: "Buscando OSRM..." },
+      { origen: "Apopa, Plaza Mundo", destino: "San Salvador, La Gloria", hora: "02:00", kmIda: 0, duracionMin: 0, fuente: "Buscando OSRM..." }
     ];
     document.getElementById("main-origen").value = tramos[0].origen;
     document.getElementById("main-destino").value = tramos[0].destino;
-    document.getElementById("main-km").value = tramos[0].kmIda;
+    document.getElementById("main-km").value = 0;
     document.getElementById("in-hora-salida").value = tramos[0].hora;
     document.getElementById("in-noches").value = 0;
     document.getElementById("in-modalidad").value = "Transporte privado nocturno";
@@ -830,11 +826,20 @@
     document.getElementById("in-observaciones").value = "Servicio continuo de 4 tramos en horario nocturno. Punto final: San Salvador, La Gloria.";
     setMargen(40);
     renderTramosAdicionales();
+
+    // Buscar cada tramo automáticamente en Catálogo o OSRM y agregar a "Costeo de rutas"
+    for (let i = 0; i < tramos.length; i++) {
+      await buscarRutaOSRM(i, true);
+      // Pequeña pausa para respetar límite de Nominatim (1 req/seg)
+      await new Promise(r => setTimeout(r, 900));
+    }
+    renderTramosAdicionales();
     calcular();
+    alert("Caso de prueba cargado: las 4 rutas fueron consultadas y las nuevas se agregaron a 'Costeo de rutas' en Google Sheets.");
   }
 
   // ====== BÚSQUEDA EN CATÁLOGO Y OSRM ======
-  async function buscarRutaOSRM(idx) {
+  async function buscarRutaOSRM(idx, silent = false) {
     if (idx === 0) syncTramoPrincipal();
     const t = tramos[idx];
     if (!t.origen || !t.destino) {
@@ -859,14 +864,14 @@
       const geo1 = await geocode(t.origen);
       const geo2 = await geocode(t.destino);
       if (!geo1 || !geo2) {
-        alert("No se encontraron coordenadas para uno de los puntos. Puedes editar los km manualmente.");
+        if (!silent) alert("No se encontraron coordenadas para uno de los puntos. Puedes editar los km manualmente.");
         return;
       }
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${geo1.lon},${geo1.lat};${geo2.lon},${geo2.lat}?overview=false`;
       const res = await fetch(osrmUrl);
       const data = await res.json();
       if (data.code !== "Ok" || !data.routes.length) {
-        alert("OSRM no pudo calcular la ruta.");
+        if (!silent) alert("OSRM no pudo calcular la ruta.");
         return;
       }
       const km = Number((data.routes[0].distance / 1000).toFixed(2));
@@ -901,7 +906,7 @@
       renderTramosAdicionales();
       calcular();
     } catch (e) {
-      alert("Error al consultar OSRM: " + e.message);
+      if (!silent) alert("Error al consultar OSRM: " + e.message);
     }
   }
 
