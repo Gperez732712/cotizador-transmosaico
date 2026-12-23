@@ -673,21 +673,21 @@
 <script>
   // ====== ENLACES /EXEC ANCLADOS ======
   const DEFAULT_URL_RUTAS = "https://script.google.com/macros/s/AKfycbxy-2-CyF9lXgh-HohhwUK7g-Zk5wZK-9_YI2406XvD_XTfU2zi_8rHsMWekt08pN31/exec";
-  const DEFAULT_URL_BD    = "https://script.google.com/macros/s/AKfycbw6grMSr5USUuGRNF6KRcRRdd-EREjRc7C0jYtmdm3iaX6YQLKVl4wNEkAWV-zz84Xe/exec";
+  const DEFAULT_URL_BD    = "https://script.google.com/macros/s/AKfycbwwPmaHf_o4Ll6lLBIhN5U3lejCh504e4VlLP__y6dkEgOvFQPy2WSHwUEYLwy9gQyj/exec";
 
   const STORAGE_KEYS = {
     RUTAS: "tm_rutas_v3",
     BD: "tm_cotizaciones_v3",
-    CFG: "tm_config_v3",
+    CFG: "tm_config_v4",
     SUP: "tm_supuestos_v3"
   };
 
-  let config = JSON.parse(localStorage.getItem(STORAGE_KEYS.CFG)) || {
+  // Enlaces oficiales SIEMPRE anclados para que cualquier persona que abra el link esté conectada automáticamente
+  let config = {
     urlRutas: DEFAULT_URL_RUTAS,
     urlBD: DEFAULT_URL_BD
   };
-  if (!config.urlRutas || !config.urlRutas.startsWith("https://")) config.urlRutas = DEFAULT_URL_RUTAS;
-  if (!config.urlBD || !config.urlBD.startsWith("https://")) config.urlBD = DEFAULT_URL_BD;
+  localStorage.setItem(STORAGE_KEYS.CFG, JSON.stringify(config));
 
   let supuestos = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUP)) || {
     precioComb: 5.0,
