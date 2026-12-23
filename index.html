@@ -622,7 +622,7 @@
       </h2>
       <table>
         <thead>
-          <tr><th>Categoría</th><th>Origen</th><th>Destino</th><th class="text-right">Km Ida</th><th>Fuente</th></tr>
+          <tr><th>Categoría</th><th>Origen</th><th>Destino</th><th class="text-right">Km Ida</th><th>Fuente</th><th>Acciones</th></tr>
         </thead>
         <tbody id="tbody-rutas"></tbody>
       </table>
@@ -1235,9 +1235,58 @@ WhatsApp: +503 7908-2488`;
   }
 
   // ====== GUARDAR / ELIMINAR EN BD ======
+  async function enviarRutaASheets(routeObj) {
+    if (!isValidExecUrl(config.urlRutas)) return;
+    try {
+      await fetch(config.urlRutas, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "addRoute", route: routeObj })
+      });
+    } catch (_) {}
+  }
+
   function guardarCotizacion() {
     const id = document.getElementById("in-cot-num").value.trim();
     if (!id) { alert("Ingresa un número de cotización."); return; }
+
+    // Sincronizar también cualquier tramo que sea ruta nueva (OSRM / manual / no existente en hoja Costeo de rutas)
+    const cat = document.getElementById("in-categoria").value || "Local";
+    tramos.forEach(t => {
+      const orig = String(t.origen || "").trim();
+      const dest = String(t.destino || "").trim();
+      const km = Number(t.kmIda) || 0;
+      if (!orig || !dest || km <= 0) return;
+
+      const yaEnHoja = rutasCatalogo.find(r =>
+        r.origen.toLowerCase() === orig.toLowerCase() &&
+        r.destino.toLowerCase() === dest.toLowerCase() &&
+        r.fuente === "Hoja Costeo de rutas"
+      );
+      if (!yaEnHoja) {
+        const newRoute = {
+          categoria: cat,
+          origen: orig,
+          destino: dest,
+          kmIda: km,
+          dias: 1,
+          noches: 0,
+          peajes: 0,
+          fronteras: 0,
+          fuente: "OSRM"
+        };
+        const existsLocal = rutasCatalogo.some(r =>
+          r.origen.toLowerCase() === orig.toLowerCase() &&
+          r.destino.toLowerCase() === dest.toLowerCase()
+        );
+        if (!existsLocal) {
+          rutasCatalogo.push(newRoute);
+          localStorage.setItem(STORAGE_KEYS.RUTAS, JSON.stringify(rutasCatalogo));
+          renderRutasTabla();
+        }
+        enviarRutaASheets(newRoute);
+      }
+    });
 
     const quote = {
       id,
@@ -1419,15 +1468,40 @@ WhatsApp: +503 7908-2488`;
 
   function renderRutasTabla() {
     document.getElementById("count-rutas").textContent = rutasCatalogo.length;
-    document.getElementById("tbody-rutas").innerHTML = rutasCatalogo.map(r => `
+    document.getElementById("tbody-rutas").innerHTML = rutasCatalogo.map((r, idx) => `
       <tr>
         <td>${escapeHtml(r.categoria)}</td>
         <td>${escapeHtml(r.origen)}</td>
         <td>${escapeHtml(r.destino)}</td>
         <td class="text-right">${Number(r.kmIda).toFixed(2)}</td>
         <td><span class="badge badge-ok">${escapeHtml(r.fuente || "Hoja Costeo de rutas")}</span></td>
+        <td>
+          <button type="button" class="btn btn-danger btn-sm" onclick="eliminarRuta(${idx})">🗑 Eliminar</button>
+        </td>
       </tr>
-    `).join("");
+    `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay rutas registradas.</td></tr>`;
+  }
+
+  function eliminarRuta(idx) {
+    const r = rutasCatalogo[idx];
+    if (!r) return;
+    if (!confirm(`¿Eliminar la ruta "${r.origen} → ${r.destino}" del catálogo y de Google Sheets?`)) return;
+
+    rutasCatalogo.splice(idx, 1);
+    localStorage.setItem(STORAGE_KEYS.RUTAS, JSON.stringify(rutasCatalogo));
+    renderRutasTabla();
+
+    if (isValidExecUrl(config.urlRutas)) {
+      fetch(config.urlRutas, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "deleteRoute",
+          origen: r.origen,
+          destino: r.destino
+        })
+      }).catch(() => {});
+    }
   }
 
   function setMargen(val) {
