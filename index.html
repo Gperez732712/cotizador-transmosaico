@@ -3,1859 +3,527 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador de Cotización — TRANSMOSAICO (Grupo Mosaico)</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js para gráficos de composición de costos -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            brand: {
-              900: '#0f2a4a',
-              800: '#163b66',
-              700: '#1e4f86',
-              500: '#10b981',
-              600: '#059669'
-            },
-            gold: {
-              500: '#c89b3c',
-              600: '#a87f2b'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
+  <title>TRANSMOSAICO — Simulador de Cotización</title>
   <style>
-    body { font-family: 'Inter', sans-serif; }
-    input[type="range"] { accent-color: #10b981; }
-
-    /* Ocultar el formato PDF en pantalla normal */
-    #print-cotizacion-pdf { display: none; }
-
-    /* Estilos exclusivos de impresión / PDF: SOLO muestra el formulario oficial de 1 página */
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --ink: #17202a;
+      --muted: #5d6d7e;
+      --accent: #0f4c81;
+      --border: #d5dce4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .layout {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+    }
+    .panel, .quote-sheet {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    input[readonly] {
+      background: #eef2f6;
+      color: #4a5568;
+      font-size: 11px;
+    }
+    .tramo-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      background: #fafbfd;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button.secondary { background: #4a5568; }
+    button.danger { background: #b91c1c; }
+    button.whatsapp { background: #15803d; }
+    .quote-header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      background: #eef3f8;
+      padding: 6px 10px;
+      font-weight: 700;
+      font-size: 13px;
+      margin: 14px 0 8px;
+      border-left: 4px solid var(--accent);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
+    th { background: #f8fafc; }
+    .total-box {
+      margin-top: 12px;
+      text-align: right;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .saved-list { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .saved-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 12px;
+    }
     @media print {
-      @page {
-        size: letter portrait;
-        margin: 10mm;
-      }
-      body {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .no-print,
-      header,
-      main,
-      footer,
-      #toast-container,
-      #modal-bd,
-      #modal-confirm-delete,
-      #modal-pdf-preview {
-        display: none !important;
-      }
-      #print-cotizacion-pdf {
-        display: block !important;
-        position: static !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
+      body { background: #fff; }
+      .layout { display: block; margin: 0; padding: 0; max-width: none; }
+      .panel, .no-print { display: none !important; }
+      .quote-sheet { border: 0; padding: 0; }
     }
-
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .toast-anim { animation: fadeInUp 0.25s ease-out; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body>
+  <div class="layout">
+    <aside class="panel no-print">
+      <h2>Simulador TRANSMOSAICO</h2>
 
-  <!-- Toast de notificaciones (reemplaza alert()) -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+      <label>Enlace /exec 1 (Rutas / Costeo — anclado)</label>
+      <input id="execUrl1" readonly />
+      <label>Enlace /exec 2 (Cotizaciones / Respaldo — anclado)</label>
+      <input id="execUrl2" readonly />
 
-  <!-- Encabezado Principal -->
-  <header class="bg-brand-900 text-white shadow-lg no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-brand-500/20 border border-gold-500/60 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">TRANSMOSAICO <span class="text-gold-500 font-semibold text-base">| Grupo Mosaico</span></h1>
-            <p class="text-xs sm:text-sm text-slate-300">Simulador de Cotización • Basado en <span class="font-medium text-emerald-300">Plantilla Transpórte Mosaico.xlsx</span></p>
-          </div>
+      <div class="row-2">
+        <div>
+          <label>Cliente</label>
+          <input id="cliente" placeholder="Nombre del cliente" />
         </div>
-
-        <!-- Navegación por Pestañas -->
-        <nav class="flex flex-wrap gap-2 bg-brand-800/80 p-1.5 rounded-xl border border-white/10">
-          <button onclick="switchTab('simulador')" id="tab-btn-simulador" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-white shadow">
-            Simulador
-          </button>
-          <button onclick="switchTab('historial')" id="tab-btn-historial" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
-            Historial / BD (<span id="total-history-badge">0</span>)
-          </button>
-          <button onclick="switchTab('rutas')" id="tab-btn-rutas" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
-            Costeo de Rutas (<span id="total-routes-badge">188</span>)
-          </button>
-          <button onclick="switchTab('supuestos')" id="tab-btn-supuestos" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
-            Supuestos Editables
-          </button>
-        </nav>
-      </div>
-    </div>
-  </header>
-
-  <!-- Contenido Principal -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 no-print">
-
-    <!-- =========================================================
-         PESTAÑA 1: SIMULADOR DE COTIZACIÓN
-         ========================================================= -->
-    <section id="tab-simulador" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- Panel Izquierdo: Parámetros de Ruta + Datos del Formulario Cliente -->
-        <div class="lg:col-span-5 space-y-5">
-
-          <!-- Tarjeta A: Cálculo de Ruta -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 class="text-lg font-bold text-brand-900">1. Parámetros de Ruta y Costeo</h2>
-              <button onclick="swapOriginDestination()" title="Invertir origen y destino" class="text-xs font-medium text-brand-700 hover:text-brand-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                </svg>
-                Invertir
-              </button>
-            </div>
-
-            <div class="space-y-3">
-              <div>
-                <label for="input-origen" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Origen</label>
-                <input id="input-origen" list="lista-lugares" type="text" value="San Salvador"
-                  placeholder="Ej. San Salvador, Santa Ana..."
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium transition" />
-              </div>
-              <div>
-                <label for="input-destino" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Destino</label>
-                <input id="input-destino" list="lista-lugares" type="text" value="San Miguel"
-                  placeholder="Ej. San Miguel, Aeropuerto, Tegucigalpa..."
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium transition" />
-              </div>
-              <datalist id="lista-lugares"></datalist>
-            </div>
-
-            <button id="btn-cotizar" onclick="buscarYCotizar()"
-              class="w-full bg-brand-900 hover:bg-brand-800 active:scale-[0.99] text-white font-semibold py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-              </svg>
-              <span id="btn-cotizar-text">Calcular / Buscar en Internet (OSRM)</span>
-            </button>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div class="flex items-center justify-between mb-1">
-                  <label for="input-km-ida" class="text-[11px] font-semibold uppercase text-slate-500">Km Ida</label>
-                  <button onclick="toggleEditKm()" class="text-[11px] font-semibold text-emerald-600 hover:underline">Editar</button>
-                </div>
-                <input id="input-km-ida" type="number" step="0.01" min="0" value="148.50" readonly
-                  oninput="recalcular()"
-                  class="w-full bg-transparent font-bold text-lg text-brand-900 outline-none border-b border-transparent focus:border-emerald-500" />
-              </div>
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <label for="select-categoria" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Categoría</label>
-                <select id="select-categoria" onchange="recalcular()" class="w-full bg-transparent font-bold text-sm text-brand-900 outline-none cursor-pointer">
-                  <option value="Local">Local (El Salvador)</option>
-                  <option value="Internacional">Internacional</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3">
-              <div>
-                <label for="input-dias" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Días</label>
-                <input id="input-dias" type="number" min="1" value="1" oninput="recalcular()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="input-noches" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Noches</label>
-                <input id="input-noches" type="number" min="0" value="0" oninput="recalcular()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="input-pasajeros" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Pasajeros</label>
-                <input id="input-pasajeros" type="number" min="1" value="12" oninput="recalcular()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="input-peajes" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Peajes / Parqueo ($)</label>
-                <input id="input-peajes" type="number" step="0.01" min="0" value="0" oninput="recalcular()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="input-fronteras" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Fronteras / Permisos ($)</label>
-                <input id="input-fronteras" type="number" step="0.01" min="0" value="0" oninput="recalcular()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-            </div>
-
-            <!-- Control de Margen Objetivo (MU) -->
-            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-              <div class="flex items-center justify-between">
-                <label for="slider-margen" class="text-xs font-bold uppercase tracking-wider text-brand-900">Margen Objetivo (MU)</label>
-                <span id="lbl-margen" class="text-base font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">40%</span>
-              </div>
-              <input id="slider-margen" type="range" min="10" max="60" step="1" value="40" oninput="onMarginChange(this.value)" class="w-full cursor-pointer" />
-              <div class="grid grid-cols-4 gap-1.5">
-                <button onclick="setMargin(21)" class="text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 transition">21%</button>
-                <button onclick="setMargin(30)" class="text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 transition">30%</button>
-                <button onclick="setMargin(35)" class="text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 transition">35%</button>
-                <button onclick="setMargin(40)" class="text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-400 transition">40%</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tarjeta B: Datos del Formulario Final para Cliente (PDF) -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-            <div class="border-b border-slate-100 pb-3">
-              <h2 class="text-lg font-bold text-brand-900">2. Datos para Cotización PDF (Cliente)</h2>
-              <p class="text-[11px] text-slate-500">Estos campos llenan automáticamente el formulario oficial <strong>Cotizacion_Transmosaico.pdf</strong>.</p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="sm:col-span-2">
-                <label for="pdf-input-cliente" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Cliente</label>
-                <input id="pdf-input-cliente" type="text" placeholder="Nombre de la empresa o cliente" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-emision" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Fecha de emisión</label>
-                <input id="pdf-input-emision" type="date" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-numero" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Cotización N.°</label>
-                <input id="pdf-input-numero" type="text" value="TM-2026-001" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-fecha-servicio" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Fecha del servicio</label>
-                <input id="pdf-input-fecha-servicio" type="text" value="10 de diciembre de 2026" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-hora-salida" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Hora de salida</label>
-                <input id="pdf-input-hora-salida" type="time" value="06:00" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-vehiculo" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Vehículo</label>
-                <input id="pdf-input-vehiculo" type="text" value="Toyota Hiace 2027" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label for="pdf-input-modalidad" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Modalidad</label>
-                <input id="pdf-input-modalidad" type="text" value="Transporte privado" oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="pdf-input-nota" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Nota adicional de condición (opcional)</label>
-                <input id="pdf-input-nota" type="text" placeholder="Ej. La parada en Soyapango contempla únicamente el descenso de pasajeros." oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="pdf-input-observaciones" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Observaciones (incluido en PDF y BD)</label>
-                <textarea id="pdf-input-observaciones" rows="2" placeholder="Acuerdos especiales, referencias de abordaje, notas para el cliente o conductor..." oninput="actualizarVistaPDF()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
-              </div>
-              <div>
-                <label for="pdf-input-estado" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Estado</label>
-                <select id="pdf-input-estado" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <option value="Emitida">Emitida</option>
-                  <option value="Aprobada">Aprobada</option>
-                  <option value="Pendiente">Pendiente</option>
-                  <option value="Cancelada">Cancelada</option>
-                </select>
-              </div>
-              <div class="flex items-end">
-                <button onclick="abrirModalBD()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 px-3 rounded-xl border border-slate-300 transition flex items-center justify-center gap-1.5">
-                  <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  Configurar BD (Sheets)
-                </button>
-              </div>
-            </div>
-
-            <!-- Barra de Acciones BD (Guardar / Eliminar / Nueva) -->
-            <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button onclick="guardarCotizacionBD()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-                </svg>
-                Guardar / Actualizar BD
-              </button>
-              <button onclick="nuevaCotizacion()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Nueva Cotización
-              </button>
-              <button onclick="solicitarEliminarActual()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                Eliminar Cotización
-              </button>
-            </div>
-
-            <!-- Movimientos Adicionales (opcional) -->
-            <div class="pt-2 border-t border-slate-100 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-brand-900">Movimientos adicionales en PDF</span>
-                <button onclick="agregarMovimiento()" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
-                  + Agregar movimiento
-                </button>
-              </div>
-              <div id="movimientos-extra-container" class="space-y-2"></div>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Panel Derecho: Resultados Internos, Gráfico y Botones de Exportación -->
-        <div class="lg:col-span-7 space-y-5">
-
-          <!-- Encabezado de Ruta y KPIs -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ruta Cotizada (Cálculo interno)</p>
-                <h2 id="res-ruta-titulo" class="text-xl sm:text-2xl font-extrabold text-brand-900">San Salvador → San Miguel</h2>
-                <p id="res-ruta-subtitulo" class="text-xs text-slate-500 mt-0.5">148.50 km ida • 297.00 km operativos (interno ×2) • Categoría: Local</p>
-              </div>
-              <div id="badge-fuente" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                Hoja Costeo de rutas
-              </div>
-            </div>
-
-            <!-- Estado de búsqueda en internet -->
-            <div id="status-banner" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2"></div>
-
-            <!-- KPIs Principales -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5">
-              <div class="col-span-2 sm:col-span-1 bg-brand-900 text-white rounded-xl p-4 shadow-sm">
-                <p class="text-[11px] font-medium text-slate-300 uppercase">Precio Total al Cliente</p>
-                <p id="kpi-precio-final" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">$0.00</p>
-                <p class="text-[11px] text-slate-300 mt-1">IVA (13%) incluido</p>
-              </div>
-              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase">Costo Operativo</p>
-                <p id="kpi-costo-op" class="text-xl sm:text-2xl font-bold text-brand-900 mt-1">$0.00</p>
-                <p id="kpi-costo-km" class="text-[11px] text-slate-500 mt-1">$0.00 / km op.</p>
-              </div>
-              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase">Precio sin IVA</p>
-                <p id="kpi-precio-sin-iva" class="text-xl sm:text-2xl font-bold text-brand-900 mt-1">$0.00</p>
-                <p id="kpi-iva" class="text-[11px] text-slate-500 mt-1">IVA: $0.00</p>
-              </div>
-              <div class="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
-                <p class="text-[11px] font-semibold text-emerald-700 uppercase">Utilidad Neta</p>
-                <p id="kpi-utilidad" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">$0.00</p>
-                <p id="kpi-margen-real" class="text-[11px] text-emerald-600 mt-1">Margen: 40.0%</p>
-              </div>
-              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase">Utilidad / Pasajero</p>
-                <p id="kpi-utilidad-pax" class="text-xl sm:text-2xl font-bold text-brand-900 mt-1">$0.00</p>
-                <p id="kpi-pax-label" class="text-[11px] text-slate-500 mt-1">Base: 12 pax</p>
-              </div>
-              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase">Tarifa / Pasajero</p>
-                <p id="kpi-tarifa-pax" class="text-xl sm:text-2xl font-bold text-brand-900 mt-1">$0.00</p>
-                <p class="text-[11px] text-slate-500 mt-1">IVA incluido</p>
-              </div>
-            </div>
-
-            <!-- Botones de Acción (Vista Previa PDF / PDF Cliente / WhatsApp) -->
-            <div class="flex flex-wrap gap-2.5 mt-5">
-              <button onclick="abrirVistaPreviaPDF()" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-brand-900 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
-                <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                Vista Previa PDF
-              </button>
-              <button onclick="imprimirPDFCliente()" class="flex-1 bg-brand-900 hover:bg-brand-800 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-md border border-gold-500/40">
-                <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                Imprimir / Guardar PDF (Formato Cliente)
-              </button>
-              <button onclick="copiarCotizacionWhatsApp()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                Copiar resumen para WhatsApp
-              </button>
-            </div>
-          </div>
-
-          <!-- Gráfico y Tabla de Desglose Interno -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-            <div class="md:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
-              <h3 class="text-sm font-bold text-brand-900 mb-3">Composición del Costo Operativo</h3>
-              <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
-                <canvas id="costChart"></canvas>
-              </div>
-            </div>
-
-            <div class="md:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-              <h3 class="text-sm font-bold text-brand-900 mb-3">Desglose Financiero Interno</h3>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs sm:text-sm">
-                  <thead>
-                    <tr class="text-left text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-200">
-                      <th class="pb-2">Concepto</th>
-                      <th class="pb-2 text-right">Monto ($)</th>
-                      <th class="pb-2 text-right">% Costo</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tabla-desglose-body" class="divide-y divide-slate-100"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
+        <div>
+          <label>N.° Cotización</label>
+          <input id="numCot" value="TM-2026-001" />
         </div>
       </div>
-    </section>
 
-    <!-- =========================================================
-         PESTAÑA: HISTORIAL / BD DE COTIZACIONES
-         ========================================================= -->
-    <section id="tab-historial" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-brand-900">Historial / Base de Datos de Cotizaciones</h2>
-            <p class="text-xs text-slate-500">Respaldo automático en navegador y sincronización con Google Sheets. <span id="bd-status-label" class="font-semibold text-amber-600">Modo local (sin URL configurada)</span></p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <input id="search-historial" type="text" oninput="renderTablaHistorial()" placeholder="Buscar N.°, cliente, ruta..."
-              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <button onclick="sincronizarDesdeSheets()" class="bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              Sincronizar Sheets
-            </button>
-            <button onclick="exportarCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-              Exportar CSV
-            </button>
-          </div>
+      <div class="row-2">
+        <div>
+          <label>Fecha emisión</label>
+          <input id="fechaEmision" type="date" value="2026-12-05" />
         </div>
-
-        <div class="overflow-x-auto max-h-[520px] rounded-xl border border-slate-200">
-          <table class="w-full text-xs sm:text-sm text-left">
-            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-3">Cotización N.°</th>
-                <th class="py-3 px-3">Emisión</th>
-                <th class="py-3 px-3">Cliente</th>
-                <th class="py-3 px-3">Ruta</th>
-                <th class="py-3 px-3">Observaciones</th>
-                <th class="py-3 px-3 text-right">Total USD</th>
-                <th class="py-3 px-3 text-center">Estado</th>
-                <th class="py-3 px-3 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-historial-body" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-        <p id="historial-count-info" class="text-xs text-slate-500"></p>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         PESTAÑA 2: COSTEO DE RUTAS (EXCEL)
-         ========================================================= -->
-    <section id="tab-rutas" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-brand-900">Base de Rutas — Hoja "Costeo de rutas"</h2>
-            <p class="text-xs text-slate-500">Haz clic en cualquier fila para cargarla en el Simulador. Precios con margen actual (<span id="rutas-margen-lbl" class="font-bold text-emerald-600">40%</span>).</p>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="search-rutas" type="text" oninput="renderTablaRutas()" placeholder="Buscar origen o destino..."
-              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <div class="flex bg-slate-100 p-1 rounded-xl">
-              <button onclick="setFiltroCategoria('Todas')" id="filtro-Todas" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-900 shadow-sm">Todas</button>
-              <button onclick="setFiltroCategoria('Local')" id="filtro-Local" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-brand-900">Locales</button>
-              <button onclick="setFiltroCategoria('Internacional')" id="filtro-Internacional" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-brand-900">Internacionales</button>
-            </div>
-            <button onclick="exportarRutasCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Exportar Rutas (CSV)
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto max-h-[560px] rounded-xl border border-slate-200">
-          <table class="w-full text-xs sm:text-sm text-left">
-            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">Origen</th>
-                <th class="py-3 px-4">Destino</th>
-                <th class="py-3 px-3">Categoría</th>
-                <th class="py-3 px-3 text-right">Km Ida</th>
-                <th class="py-3 px-3 text-right">Km Op. (×2)</th>
-                <th class="py-3 px-3 text-right">Costo Op.</th>
-                <th class="py-3 px-3 text-right">Precio s/IVA</th>
-                <th class="py-3 px-4 text-right">Final (c/IVA)</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-rutas-body" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-        <p id="rutas-count-info" class="text-xs text-slate-500"></p>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         PESTAÑA 3: SUPUESTOS EDITABLES (01_Supuestos)
-         ========================================================= -->
-    <section id="tab-supuestos" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 class="text-lg font-bold text-brand-900">Parámetros de Costeo — Hoja "01_Supuestos"</h2>
-            <p class="text-xs text-slate-500">Modifica los supuestos base. Todos los cálculos del simulador y la tabla de rutas se actualizan en tiempo real.</p>
-          </div>
-          <button onclick="restaurarSupuestos()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl border border-slate-300 transition">
-            Restaurar Valores Originales
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="grid-supuestos"></div>
-
-        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div>
-            <span class="text-slate-500 block">Costo combustible / km</span>
-            <span id="sup-comb-km" class="text-base font-bold text-brand-900">$0.1429</span>
-          </div>
-          <div>
-            <span class="text-slate-500 block">Suma variable / km (Comb. + Mant. + Deprec.)</span>
-            <span id="sup-var-km" class="text-base font-bold text-brand-900">$0.3626</span>
-          </div>
-          <div>
-            <span class="text-slate-500 block">Base Conductor Local (8h)</span>
-            <span id="sup-cond-local-calc" class="text-base font-bold text-brand-900">$18.33 / día</span>
-          </div>
+        <div>
+          <label>Pasajeros</label>
+          <input id="pasajeros" type="number" value="12" min="1" />
         </div>
       </div>
-    </section>
 
-  </main>
+      <div class="row-2">
+        <div>
+          <label>Vehículo</label>
+          <input id="vehiculo" value="Toyota Hiace 2027" />
+        </div>
+        <div>
+          <label>Modalidad</label>
+          <input id="modalidad" value="Transporte privado nocturno" />
+        </div>
+      </div>
 
-  <!-- Pie de página en pantalla -->
-  <footer class="text-center text-xs text-slate-400 py-4 border-t border-slate-200 bg-white no-print">
-    Simulador de Cotización — TRANSMOSAICO (Grupo Mosaico) • Plantilla Transpórte Mosaico.xlsx & OpenStreetMap / OSRM
-  </footer>
+      <div id="tramosContainer"></div>
 
-  <!-- =========================================================
-       FORMULARIO FINAL OFICIAL PARA IMPRIMIR / GUARDAR PDF
-       (Exacto a Cotizacion_Transmosaico.pdf — SIN mencionar "ida y vuelta")
-       ========================================================= -->
-  <section id="print-cotizacion-pdf" class="text-slate-900">
-    <!-- Encabezado Corporativo -->
-    <div class="border-b-4 border-brand-900 pb-4 mb-5 flex justify-between items-start gap-4">
+      <div class="btn-row">
+        <button type="button" class="secondary" onclick="addTramo()">+ Agregar tramo</button>
+        <button type="button" onclick="recalcularYGuardar(true)">Guardar cotización</button>
+        <button type="button" class="secondary" onclick="cargarCasoPrueba()">Cargar caso 4 tramos</button>
+      </div>
+
+      <label>Observaciones</label>
+      <textarea id="observaciones" rows="3" placeholder="Notas operativas o acuerdos con el cliente"></textarea>
+
+      <div class="saved-list">
+        <h3>Cotizaciones guardadas</h3>
+        <div id="savedQuotes"></div>
+      </div>
+    </aside>
+
+    <main class="quote-sheet" id="printableArea">
+      <div class="quote-header">
+        <div>
+          <h1>GRUPO MOSAICO — TRANSMOSAICO</h1>
+          <div>Transporte de personal y turismo | WhatsApp: +503 7908-2488</div>
+        </div>
+        <div style="text-align:right;">
+          <strong>COTIZACIÓN DETALLADA</strong><br/>
+          <span id="prevNumCot">N.° TM-2026-001</span><br/>
+          <span id="prevEmision">Emisión: 2026-12-05</span>
+        </div>
+      </div>
+
+      <div class="section-title">01 / Información del servicio</div>
       <div>
-        <p class="text-[11px] font-bold tracking-[0.22em] text-gold-600 uppercase">Grupo Mosaico</p>
-        <h1 class="text-3xl font-extrabold text-brand-900 tracking-tight leading-none mt-1">TRANSMOSAICO</h1>
-        <p class="text-xs text-slate-600 mt-1.5">Transporte de personal y turismo &nbsp;|&nbsp; WhatsApp: <span class="font-semibold text-brand-900">+503 7908-2488</span></p>
+        <strong>Cliente:</strong> <span id="prevCliente">-</span> |
+        <strong>Pasajeros:</strong> <span id="prevPasajeros">12</span> |
+        <strong>Vehículo:</strong> <span id="prevVehiculo">Toyota Hiace 2027</span> |
+        <strong>Modalidad:</strong> <span id="prevModalidad">Transporte privado nocturno</span>
       </div>
-      <div class="text-right">
-        <div class="inline-block bg-brand-900 text-white px-4 py-1.5 rounded-md">
-          <p class="text-sm font-bold tracking-wider uppercase">Cotización Detallada</p>
-        </div>
-        <p class="text-xs text-slate-700 mt-2"><span class="font-bold text-brand-900">Cliente:</span> <span id="pdf-out-cliente">—</span></p>
-        <p class="text-xs text-slate-700 mt-0.5"><span class="font-bold text-brand-900">Fecha de emisión:</span> <span id="pdf-out-emision">—</span></p>
-      </div>
-    </div>
 
-    <!-- 01 / Información del servicio -->
-    <div class="mb-5">
-      <div class="flex items-center gap-2 border-b border-slate-300 pb-1 mb-2.5">
-        <span class="text-xs font-extrabold text-gold-600">01 /</span>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-brand-900">Información del servicio</h2>
-      </div>
-      <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-        <p><span class="font-bold text-brand-900">Cotización N.°:</span> <span id="pdf-out-numero">TM-2026-001</span></p>
-        <p><span class="font-bold text-brand-900">Pasajeros:</span> <span id="pdf-out-pasajeros">12</span></p>
-        <p><span class="font-bold text-brand-900">Fecha:</span> <span id="pdf-out-fecha-servicio">—</span></p>
-        <p><span class="font-bold text-brand-900">Vehículo:</span> <span id="pdf-out-vehiculo">Toyota Hiace 2027</span></p>
-        <p class="col-span-2"><span class="font-bold text-brand-900">Modalidad:</span> <span id="pdf-out-modalidad">Transporte privado</span></p>
-      </div>
-    </div>
-
-    <!-- 02 / Detalle de movimientos -->
-    <div class="mb-5">
-      <div class="flex items-center gap-2 border-b border-slate-300 pb-1 mb-2.5">
-        <span class="text-xs font-extrabold text-gold-600">02 /</span>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-brand-900">Detalle de movimientos</h2>
-      </div>
-      <table class="w-full text-xs border-collapse border border-slate-300">
+      <div class="section-title">02 / Detalle de movimientos</div>
+      <table>
         <thead>
-          <tr class="bg-brand-900 text-white">
-            <th class="py-2 px-3 text-center border border-brand-900 w-12">N.°</th>
-            <th class="py-2 px-3 text-left border border-brand-900">Fecha</th>
-            <th class="py-2 px-3 text-center border border-brand-900 w-28">Hora de salida</th>
-            <th class="py-2 px-3 text-left border border-brand-900">Origen</th>
-            <th class="py-2 px-3 text-left border border-brand-900">Destino</th>
+          <tr>
+            <th>N.°</th>
+            <th>Fecha</th>
+            <th>Hora de salida</th>
+            <th>Origen</th>
+            <th>Destino</th>
+            <th>km ida</th>
+            <th>Subtotal USD</th>
           </tr>
         </thead>
-        <tbody id="pdf-out-movimientos"></tbody>
+        <tbody id="prevRows"></tbody>
       </table>
-    </div>
 
-    <!-- 03 / Servicios incluidos y nuestro compromiso -->
-    <div class="mb-5">
-      <div class="flex items-center gap-2 border-b border-slate-300 pb-1 mb-2">
-        <span class="text-xs font-extrabold text-gold-600">03 /</span>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-brand-900">Servicios incluidos y nuestro compromiso</h2>
-      </div>
-      <p class="text-xs leading-relaxed text-slate-700" id="pdf-out-incluidos">
-        Transporte exclusivo para 12 pasajeros, conductor, combustible, aire acondicionado y seguro del vehículo y pasajeros, conforme a las condiciones de la póliza. Nos comprometemos a brindar un servicio puntual, cómodo y responsable.
+      <div class="total-box">Precio total del servicio: $<span id="prevTotal">0.00</span> USD</div>
+
+      <div class="section-title">03 / Servicios incluidos y nuestro compromiso</div>
+      <p style="font-size:13px; margin:4px 0;">
+        Transporte exclusivo para pasajeros, conductor, combustible, aire acondicionado y seguro del vehículo y pasajeros,
+        conforme a las condiciones de la póliza.
       </p>
-    </div>
 
-    <!-- 04 / Valor del servicio (USD) -->
-    <div class="mb-5">
-      <div class="flex items-center gap-2 border-b border-slate-300 pb-1 mb-2.5">
-        <span class="text-xs font-extrabold text-gold-600">04 /</span>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-brand-900">Valor del servicio (USD)</h2>
-      </div>
-      <div class="flex items-center justify-between bg-brand-900 text-white rounded-lg px-5 py-4 border-l-4 border-gold-500">
-        <div>
-          <p class="text-sm font-bold">Precio total del servicio</p>
-          <p class="text-[11px] text-slate-300">Impuestos incluidos (USD)</p>
-        </div>
-        <p id="pdf-out-precio-total" class="text-2xl font-extrabold text-white">$0.00 USD</p>
-      </div>
-    </div>
+      <div class="section-title">Observaciones</div>
+      <p id="prevObs" style="font-size:13px; margin:4px 0;">Sin observaciones adicionales.</p>
 
-    <!-- 05 / Condiciones del servicio -->
-    <div class="mb-5">
-      <div class="flex items-center gap-2 border-b border-slate-300 pb-1 mb-2">
-        <span class="text-xs font-extrabold text-gold-600">05 /</span>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-brand-900">Condiciones del servicio</h2>
-      </div>
-      <ul id="pdf-out-condiciones" class="text-xs leading-relaxed text-slate-700 list-disc pl-5 space-y-1"></ul>
-    </div>
+      <div class="section-title">05 / Condiciones del servicio</div>
+      <ul style="font-size:12px; margin:4px 0; padding-left:18px;">
+        <li>Cancelación sin penalización hasta 72 horas antes del servicio.</li>
+        <li>Cambios de itinerario, paradas adicionales o esperas extraordinarias podrán generar cargos adicionales.</li>
+        <li>El servicio finaliza en <span id="prevFinalDestino">-</span>.</li>
+      </ul>
 
-    <!-- Bloque dinámico de Observaciones (se muestra solo si tiene texto) -->
-    <div id="pdf-out-observaciones-block" class="hidden mb-6 bg-slate-50 border border-slate-200 border-l-4 border-l-gold-500 rounded-md p-3">
-      <p class="text-[11px] font-bold uppercase tracking-wider text-brand-900 mb-1">Observaciones</p>
-      <p id="pdf-out-observaciones-text" class="text-xs leading-relaxed text-slate-700 whitespace-pre-line"></p>
-    </div>
-
-    <!-- Aceptación del cliente -->
-    <div class="mt-8 pt-6 border-t border-slate-200">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-        <div class="flex-1 max-w-xs">
-          <p class="text-xs font-bold text-brand-900 mb-6">Aceptación del cliente:</p>
-          <div class="border-b border-slate-400 w-full mb-1"></div>
-          <p class="text-[10px] text-slate-500">Firma y nombre completo</p>
-        </div>
-        <div class="text-right">
-          <p class="text-[11px] font-semibold text-brand-900">TRANSMOSAICO | Grupo Mosaico</p>
-          <p class="text-[10px] text-slate-500">WhatsApp: +503 7908-2488</p>
-        </div>
+      <div class="btn-row no-print" style="margin-top:20px;">
+        <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <button type="button" class="whatsapp" onclick="compartirWhatsApp()">Resumen WhatsApp</button>
       </div>
-      <p class="text-center italic font-semibold text-gold-600 text-xs mt-8 pt-3 border-t border-slate-100">
-        Tú lo planeas, nosotros te llevamos.
-      </p>
-    </div>
-  </section>
-
-  <!-- Modal: Vista Previa PDF (muestra la hoja exacta antes de imprimir) -->
-  <div id="modal-pdf-preview" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 no-print">
-    <div class="bg-slate-100 rounded-2xl shadow-2xl border border-slate-300 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="bg-brand-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-sm sm:text-base font-bold">Vista Previa PDF — Cotizacion_Transmosaico.pdf</h3>
-          <p class="text-[11px] text-slate-300">Formato oficial de 1 página tamaño Carta (Letter)</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="imprimirPDFCliente()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            Imprimir / Guardar PDF
-          </button>
-          <button onclick="cerrarVistaPreviaPDF()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-lg transition">Cerrar</button>
-        </div>
-      </div>
-      <div class="overflow-y-auto p-4 sm:p-8 flex justify-center">
-        <div id="pdf-preview-mount" class="bg-white shadow-xl border border-slate-200 rounded-md w-full max-w-[216mm] p-8 sm:p-10 text-slate-900"></div>
-      </div>
-    </div>
+    </main>
   </div>
 
-  <!-- Modal: Configuración de Base de Datos (Google Apps Script) -->
-  <div id="modal-bd" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-brand-900">Configuración de Base de Datos Gratuita (Google Sheets)</h3>
-        <button onclick="cerrarModalBD()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">×</button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Pega la URL de tu aplicación web de <strong>Google Apps Script</strong> (termina en <code>/exec</code>). Si lo dejas vacío, las cotizaciones se guardarán únicamente en el historial local de tu navegador.
-      </p>
-      <div>
-        <label for="input-bd-url" class="block text-xs font-semibold uppercase text-slate-500 mb-1">URL de Web App (Apps Script)</label>
-        <input id="input-bd-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="cerrarModalBD()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
-        <button onclick="guardarUrlBD()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">Guardar URL</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Confirmación de Eliminación (reemplaza confirm()) -->
-  <div id="modal-confirm-delete" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
-      <h3 class="text-base font-bold text-red-700">Confirmar eliminación</h3>
-      <p id="confirm-delete-msg" class="text-xs text-slate-600 leading-relaxed">¿Deseas eliminar esta cotización?</p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="cerrarModalConfirm()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
-        <button id="btn-confirm-delete-yes" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700">Eliminar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       LÓGICA JAVASCRIPT
-       ========================================================= -->
   <script>
-    // 1. MATRIZ 14x14 DE CABECERAS DEPARTAMENTALES (EL SALVADOR)
-    // Estado global y supuestos base (01_Supuestos)
-    const SUPUESTOS_DEFAULT = {
-      precioCombustible: 5.00,
-      rendimientoKmGal: 35.0,
-      mantLlantasKm: 0.08312266666666666,
-      depreciacionKm: 0.13666666666666666,
-      seguroAdminViaje: 4.766527777777778,
-      conductorLocalDia: 18.333333333333332,
-      conductorIntlDia: 75.00,
-      pernoctaNoche: 55.00,
-      capacidadPax: 12,
-      ivaPct: 13
+    // Enlaces /exec de Google Apps Script anclados
+    const EXEC_URL_1 = 'https://script.google.com/macros/s/AKfycbziyqC0MjI0MD61FiUQkIzGM6SWWET9XEeSjbvsSxhicWpi9HM7tEw8I8wQBTY1L7DG/exec';
+    const EXEC_URL_2 = 'https://script.google.com/macros/s/AKfycbzjwxzvfwsVwWHJqoHbyKOFALR4JSRJdjx61Y63RyFQiET9LkLOjto8umbZbnUCReYk/exec';
+
+    // Supuestos base de "Plantilla Transpórte Mosaico.xlsx" (01_Supuestos)
+    const SUPUESTOS = {
+      combustiblePorKm: 5 / 35,
+      mantenimientoPorKm: (134.03 + 1689.5 / 6) / 5000,
+      depreciacionPorKm: 4100 / 30000,
+      seguroAdminFijoTramo: (1715.95 / 12) / 30,
+      conductorHora: (550 / 30) / 8,
+      pernoctaNoche: 55,
+      nocturnidadFactor: 1.25 // Ajustable según regla confirmada
     };
 
-    let supuestos = { ...SUPUESTOS_DEFAULT };
-    let currentMargen = 0.40;
-    let ultimoCalculo = null;
-    let movimientosExtra = [];
-    let filtroCategoria = "Todas";
-    let costChart = null;
-    let pendingDeleteId = null;
+    const STORAGE_ROUTES_KEY = 'transmosaico_routes_v1';
+    const STORAGE_QUOTES_KEY = 'transmosaico_quotes_v1';
 
-    // Configuración de Base de Datos Gratuita (Google Sheets / Apps Script)
-    const DEFAULT_BD_URLS = [
-      "https://script.google.com/macros/s/AKfycbziyqC0MjI0MD61FiUQkIzGM6SWWET9XEeSjbvsSxhicWpi9HM7tEw8I8wQBTY1L7DG/exec",
-      "https://script.google.com/macros/s/AKfycbzjwxzvfwsVwWHJqoHbyKOFALR4JSRJdjx61Y63RyFQiET9LkLOjto8umbZbnUCReYk/exec"
-    ];
-    let bdApiUrl = localStorage.getItem("transmosaico_bd_url") || DEFAULT_BD_URLS[0];
-    let historialCotizaciones = JSON.parse(localStorage.getItem("transmosaico_historial") || "[]");
+    let tramos = [];
+    let routeCatalog = [];
 
-    // Envía la petición POST a ambas URLs /exec ancladas (y a la personalizada si el usuario la cambió)
-    function enviarATodasLasBD(payload) {
-      const urls = [...new Set([bdApiUrl, ...DEFAULT_BD_URLS].filter(Boolean))];
-      return Promise.allSettled(
-        urls.map(url =>
-          fetch(url, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-          })
-        )
-      );
+    // Mostrar enlaces anclados en la interfaz
+    document.getElementById('execUrl1').value = EXEC_URL_1;
+    document.getElementById('execUrl2').value = EXEC_URL_2;
+
+    function normKey(o, d) {
+      return `${(o || '').trim().toLowerCase()}||${(d || '').trim().toLowerCase()}`;
     }
 
-    // Funciones auxiliares globales
-    function normalizeText(str) {
-      return String(str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    function parseTimeToMinutes(dateStr, timeStr) {
+      const [y, m, d] = (dateStr || '2026-12-10').split('-').map(Number);
+      const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+      return Date.UTC(y, (m || 1) - 1, d || 1, hh || 0, mm || 0) / 60000;
     }
 
-    function fmtMoney(n) {
-      const val = Number(n) || 0;
-      return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function esHorarioNocturno(timeStr) {
+      const [hh] = (timeStr || '00:00').split(':').map(Number);
+      return hh >= 22 || hh < 6;
     }
 
-    function formatearFechaEspanol(isoDate) {
-      if (!isoDate) return "—";
-      const parts = isoDate.split("-");
-      if (parts.length !== 3) return isoDate;
-      const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-      return `${parseInt(parts[2], 10)} de ${meses[parseInt(parts[1], 10) - 1]} de ${parts[0]}`;
+    async function fetchOSRM(origen, destino) {
+      const geo = async (q) => {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ', El Salvador')}`);
+        const json = await res.json();
+        if (!json.length) throw new Error('No se geocodificó: ' + q);
+        return [json[0].lon, json[0].lat];
+      };
+      const [oLon, oLat] = await geo(origen);
+      const [dLon, dLat] = await geo(destino);
+      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${oLon},${oLat};${dLon},${dLat}?overview=false`);
+      const data = await r.json();
+      if (!data.routes || !data.routes.length) throw new Error('Sin ruta OSRM');
+      return {
+        kmIda: Number((data.routes[0].distance / 1000).toFixed(2)),
+        minutos: Math.round(data.routes[0].duration / 60)
+      };
     }
 
-    function showToast(msg, type = "success") {
-      const container = document.getElementById("toast-container");
-      if (!container) return;
-      const el = document.createElement("div");
-      const bg = type === "error" ? "bg-red-600" : type === "info" ? "bg-blue-600" : "bg-emerald-600";
-      el.className = `toast-anim ${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto max-w-xs`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => { el.remove(); }, 3500);
-    }
+    async function resolverRuta(origen, destino) {
+      const key = normKey(origen, destino);
+      const local = JSON.parse(localStorage.getItem(STORAGE_ROUTES_KEY) || '[]');
+      const foundLocal = local.find(r => normKey(r.origen, r.destino) === key);
+      if (foundLocal) return foundLocal;
 
-    function setBadgeFuente(fuente) {
-      const badge = document.getElementById("badge-fuente");
-      if (!badge) return;
-      if (fuente === "internet") {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 self-start sm:self-center";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Internet (OSRM)`;
-      } else if (fuente === "manual") {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-center";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Edición Manual`;
-      } else {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Hoja Costeo de rutas`;
-      }
-    }
+      const foundSheet = routeCatalog.find(r => normKey(r.origen, r.destino) === key);
+      if (foundSheet) return foundSheet;
 
-    const DEPARTAMENTOS = [
-      "Ahuachapán", "Santa Ana", "Sonsonate", "Chalatenango", "Santa Tecla",
-      "San Salvador", "Cojutepeque", "Zacatecoluca", "Sensuntepeque", "San Vicente",
-      "Usulután", "San Miguel", "San Francisco Gotera", "La Unión"
-    ];
+      const osrm = await fetchOSRM(origen, destino);
+      const nuevaRuta = { origen, destino, kmIda: osrm.kmIda, minutos: osrm.minutos, source: 'osrm' };
+      local.push(nuevaRuta);
+      localStorage.setItem(STORAGE_ROUTES_KEY, JSON.stringify(local));
 
-    const MATRIZ_KM = [
-      [0, 41.38, 33.83, 128.91, 86.87, 93.98, 131.35, 150.29, 170.21, 152.51, 212.66, 241.81, 246.34, 293.54],
-      [41.38, 0, 46.01, 88.03, 60.40, 64.76, 96.63, 120.71, 131.28, 118.72, 181.56, 206.90, 208.62, 259.06],
-      [33.83, 46.01, 0, 119.93, 62.72, 71.16, 111.07, 124.56, 154.63, 130.40, 186.85, 219.16, 227.31, 269.97],
-      [128.91, 88.03, 119.93, 0, 70.84, 63.40, 45.77, 77.66, 48.49, 60.80, 119.80, 131.90, 126.10, 183.20],
-      [86.87, 60.40, 62.72, 70.84, 0, 8.94, 49.00, 63.40, 94.80, 67.70, 125.80, 156.60, 164.90, 207.70],
-      [93.98, 64.76, 71.16, 63.40, 8.94, 0, 40.20, 56.71, 85.90, 59.40, 118.80, 148.50, 156.20, 199.90],
-      [131.35, 96.63, 111.07, 45.77, 49.00, 40.20, 0, 32.70, 47.40, 22.30, 86.20, 110.60, 116.30, 162.70],
-      [150.29, 120.71, 124.56, 77.66, 63.40, 56.71, 32.70, 0, 62.30, 21.40, 62.50, 96.10, 110.50, 145.70],
-      [170.21, 131.28, 154.63, 48.49, 94.80, 85.90, 47.40, 62.30, 0, 41.10, 79.00, 84.10, 78.10, 134.78],
-      [152.51, 118.72, 130.40, 60.80, 67.70, 59.40, 22.30, 21.40, 41.10, 0, 64.00, 89.30, 97.91, 141.06],
-      [212.66, 181.56, 186.85, 119.80, 125.80, 118.80, 86.20, 62.50, 79.00, 64.00, 0, 42.20, 69.40, 85.27],
-      [241.81, 206.90, 219.16, 131.90, 156.60, 148.50, 110.60, 96.10, 84.10, 89.30, 42.20, 0, 32.40, 52.21],
-      [246.34, 208.62, 227.31, 126.10, 164.90, 156.20, 116.30, 110.50, 78.10, 97.91, 69.40, 32.40, 0, 63.42],
-      [293.54, 259.06, 269.97, 183.20, 207.70, 199.90, 162.70, 145.70, 134.78, 141.06, 85.27, 52.21, 63.42, 0]
-    ];
-
-    const RUTAS_ADICIONALES = [
-      { origen: "San Salvador", destino: "Aeropuerto", categoria: "Local", kmIda: 47, peajes: 6.00, fronteras: 0, dias: 1, noches: 0 },
-      { origen: "San Salvador", destino: "Guatemala Zona Viva (Zona 10)", categoria: "Internacional", kmIda: 250, peajes: 0, fronteras: 0, dias: 1, noches: 0 },
-      { origen: "San Salvador", destino: "Honduras Tegucigalpa (Colonia Palmira / Blvd. Morazán)", categoria: "Internacional", kmIda: 350, peajes: 0, fronteras: 0, dias: 1, noches: 0 },
-      { origen: "San Salvador", destino: "Nicaragua (Managua) Zona Viva", categoria: "Internacional", kmIda: 500, peajes: 0, fronteras: 0, dias: 2, noches: 0 },
-      { origen: "San Salvador", destino: "Costa Rica (San José) Sabana / Escazú", categoria: "Internacional", kmIda: 950, peajes: 0, fronteras: 0, dias: 2, noches: 0 },
-      { origen: "San Salvador", destino: "Panamá (Ciudad de Panamá) Calle 50 / Área Bancaria", categoria: "Internacional", kmIda: 1660, peajes: 0, fronteras: 0, dias: 2, noches: 0 }
-    ];
-
-    const ALL_ROUTES = [];
-    for (let i = 0; i < DEPARTAMENTOS.length; i++) {
-      for (let j = 0; j < DEPARTAMENTOS.length; j++) {
-        if (i !== j) {
-          ALL_ROUTES.push({
-            origen: DEPARTAMENTOS[i],
-            destino: DEPARTAMENTOS[j],
-            categoria: "Local",
-            kmIda: MATRIZ_KM[i][j],
-            peajes: 0,
-            fronteras: 0,
+      if (EXEC_URL_1) {
+        fetch(EXEC_URL_1, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'append_route',
+            categoria: 'Local',
+            origen,
+            destino,
+            kmIda: osrm.kmIda,
             dias: 1,
-            noches: 0
+            noche: 0,
+            peajes: 0,
+            fronteras: 0
+          })
+        });
+      }
+      return nuevaRuta;
+    }
+
+    function addTramo(data = {}) {
+      tramos.push({
+        fecha: data.fecha || '2026-12-10',
+        hora: data.hora || '23:00',
+        origen: data.origen || '',
+        destino: data.destino || '',
+        kmIda: data.kmIda ?? null
+      });
+      renderTramosEditor();
+    }
+
+    function removeTramo(idx) {
+      tramos.splice(idx, 1);
+      renderTramosEditor();
+      recalcularYGuardar(false);
+    }
+
+    function renderTramosEditor() {
+      const cont = document.getElementById('tramosContainer');
+      cont.innerHTML = tramos.map((t, i) => `
+        <div class="tramo-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Tramo ${i + 1}</strong>
+            ${tramos.length > 1 ? `<button type="button" class="danger" onclick="removeTramo(${i})">Quitar</button>` : ''}
+          </div>
+          <div class="row-2">
+            <input type="date" value="${t.fecha}" onchange="tramos[${i}].fecha=this.value;recalcularYGuardar(false)" />
+            <input type="time" value="${t.hora}" onchange="tramos[${i}].hora=this.value;recalcularYGuardar(false)" />
+          </div>
+          <input placeholder="Origen" value="${t.origen}" onchange="tramos[${i}].origen=this.value;tramos[${i}].kmIda=null" />
+          <input placeholder="Destino" value="${t.destino}" onchange="tramos[${i}].destino=this.value;tramos[${i}].kmIda=null" />
+        </div>
+      `).join('');
+    }
+
+    async function recalcularYGuardar(persistQuote) {
+      const multiTramo = tramos.length > 1;
+      let total = 0;
+      const rowsHtml = [];
+
+      for (let i = 0; i < tramos.length; i++) {
+        const t = tramos[i];
+        if (!t.origen || !t.destino) continue;
+
+        if (t.kmIda === null) {
+          try {
+            const r = await resolverRuta(t.origen, t.destino);
+            t.kmIda = r.kmIda;
+          } catch (_) {
+            t.kmIda = 0;
+          }
+        }
+
+        const kmFacturados = multiTramo ? t.kmIda : t.kmIda * 2;
+        const combustible = kmFacturados * SUPUESTOS.combustiblePorKm;
+        const mantenimiento = kmFacturados * SUPUESTOS.mantenimientoPorKm;
+        const depreciacion = kmFacturados * SUPUESTOS.depreciacionPorKm;
+        const seguroAdmin = SUPUESTOS.seguroAdminFijoTramo;
+
+        const factorNoct = esHorarioNocturno(t.hora) ? SUPUESTOS.nocturnidadFactor : 1;
+        const conductor = SUPUESTOS.conductorHora * 8 * factorNoct;
+
+        let pernocta = 0;
+        if (i > 0) {
+          const prevMin = parseTimeToMinutes(tramos[i - 1].fecha, tramos[i - 1].hora);
+          const currMin = parseTimeToMinutes(t.fecha, t.hora);
+          const diffHoras = (currMin - prevMin) / 60;
+          if (diffHoras > 8) pernocta = SUPUESTOS.pernoctaNoche;
+        }
+
+        const subtotal = combustible + mantenimiento + depreciacion + seguroAdmin + conductor + pernocta;
+        total += subtotal;
+
+        rowsHtml.push(`
+          <tr>
+            <td>${String(i + 1).padStart(2, '0')}</td>
+            <td>${t.fecha}</td>
+            <td>${t.hora}</td>
+            <td>${t.origen}</td>
+            <td>${t.destino}</td>
+            <td>${t.kmIda.toFixed(2)}</td>
+            <td>$${subtotal.toFixed(2)}</td>
+          </tr>
+        `);
+      }
+
+      document.getElementById('prevRows').innerHTML = rowsHtml.join('');
+      document.getElementById('prevTotal').textContent = total.toFixed(2);
+      document.getElementById('prevCliente').textContent = document.getElementById('cliente').value || '-';
+      document.getElementById('prevNumCot').textContent = 'N.° ' + document.getElementById('numCot').value;
+      document.getElementById('prevEmision').textContent = 'Emisión: ' + document.getElementById('fechaEmision').value;
+      document.getElementById('prevPasajeros').textContent = document.getElementById('pasajeros').value;
+      document.getElementById('prevVehiculo').textContent = document.getElementById('vehiculo').value;
+      document.getElementById('prevModalidad').textContent = document.getElementById('modalidad').value;
+      document.getElementById('prevObs').textContent = document.getElementById('observaciones').value || 'Sin observaciones adicionales.';
+      document.getElementById('prevFinalDestino').textContent = tramos.length ? tramos[tramos.length - 1].destino : '-';
+
+      if (persistQuote) {
+        const quote = {
+          id: document.getElementById('numCot').value || ('COT-' + Date.now()),
+          cliente: document.getElementById('cliente').value,
+          fechaEmision: document.getElementById('fechaEmision').value,
+          pasajeros: document.getElementById('pasajeros').value,
+          vehiculo: document.getElementById('vehiculo').value,
+          modalidad: document.getElementById('modalidad').value,
+          observaciones: document.getElementById('observaciones').value,
+          tramos: JSON.parse(JSON.stringify(tramos)),
+          total: Number(total.toFixed(2))
+        };
+        const quotes = JSON.parse(localStorage.getItem(STORAGE_QUOTES_KEY) || '[]');
+        const pos = quotes.findIndex(q => q.id === quote.id);
+        if (pos >= 0) quotes[pos] = quote; else quotes.unshift(quote);
+        localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(quotes));
+        renderSavedQuotes();
+
+        if (EXEC_URL_2) {
+          fetch(EXEC_URL_2, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save_quote', quote })
           });
         }
       }
     }
-    RUTAS_ADICIONALES.forEach(r => ALL_ROUTES.push({ ...r }));
 
-    // Cargar rutas nuevas guardadas previamente desde internet (localStorage)
-    const CUSTOM_ROUTES_KEY = "transmosaico_rutas_nuevas";
-    let rutasNuevas = JSON.parse(localStorage.getItem(CUSTOM_ROUTES_KEY) || "[]");
-    rutasNuevas.forEach(r => {
-      const existe = ALL_ROUTES.some(
-        x => normalizeText(x.origen) === normalizeText(r.origen) && normalizeText(x.destino) === normalizeText(r.destino)
-      );
-      if (!existe) ALL_ROUTES.push({ ...r, origenFuente: "internet" });
-    });
-
-    function guardarNuevaRutaEnBase(nuevaRuta) {
-      const oNorm = normalizeText(nuevaRuta.origen);
-      const dNorm = normalizeText(nuevaRuta.destino);
-      const yaExiste = ALL_ROUTES.some(
-        r => normalizeText(r.origen) === oNorm && normalizeText(r.destino) === dNorm
-      );
-      if (yaExiste) return;
-
-      const registro = { ...nuevaRuta, origenFuente: "internet" };
-      ALL_ROUTES.push(registro);
-      rutasNuevas.push(registro);
-      localStorage.setItem(CUSTOM_ROUTES_KEY, JSON.stringify(rutasNuevas));
-
-      // Actualizar contador de rutas y autocompletado
-      document.getElementById("total-routes-badge").textContent = ALL_ROUTES.length;
-      const datalist = document.getElementById("lista-lugares");
-      const lugaresSet = new Set();
-      ALL_ROUTES.forEach(r => { lugaresSet.add(r.origen); lugaresSet.add(r.destino); });
-      datalist.innerHTML = Array.from(lugaresSet).map(l => `<option value="${l}"></option>`).join("");
-
-      if (!document.getElementById("tab-rutas").classList.contains("hidden")) {
-        renderTablaRutas();
-      }
-
-      // Si hay URLs de Google Sheets configuradas, enviar también la nueva ruta a la hoja "Costeo de rutas"
-      enviarATodasLasBD({
-        action: "add_route",
-        ...registro
-      }).catch(err => console.error("No se pudo sincronizar la nueva ruta con Sheets:", err));
-    }
-
-    function setStatusBanner(text, type = "info") {
-      const el = document.getElementById("status-banner");
-      if (!text) {
-        el.classList.add("hidden");
-        return;
-      }
-      el.classList.remove("hidden");
-      if (type === "loading") {
-        el.className = "mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-200";
-        el.innerHTML = `<svg class="animate-spin h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> ${text}`;
-      } else if (type === "error") {
-        el.className = "mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200";
-        el.innerHTML = `<span>⚠️</span> <span>${text}</span>`;
-      } else {
-        el.className = "mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200";
-        el.innerHTML = `<span>✓</span> <span>${text}</span>`;
-      }
-    }
-
-    // 4. BÚSQUEDA EN EXCEL + FALLBACK INTERNET (NOMINATIM + OSRM)
-    function buscarEnExcel(origen, destino) {
-      const oNorm = normalizeText(origen);
-      const dNorm = normalizeText(destino);
-      let match = ALL_ROUTES.find(r => normalizeText(r.origen) === oNorm && normalizeText(r.destino) === dNorm);
-      if (!match) {
-        const rev = ALL_ROUTES.find(r => normalizeText(r.origen) === dNorm && normalizeText(r.destino) === oNorm);
-        if (rev) match = { ...rev, origen: rev.destino, destino: rev.origen };
-      }
-      return match || null;
-    }
-
-    async function geocodeNominatim(place) {
-      const hasCountry = /el salvador|guatemala|honduras|nicaragua|costa rica|panama|panamá|mexico|méxico|belize|belice/i.test(place);
-      const query = hasCountry ? place : `${place}, El Salvador`;
-      let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`, { headers: { "Accept": "application/json" } });
-      if (!res.ok) throw new Error("Error consultando Nominatim");
-      let data = await res.json();
-      if ((!data || data.length === 0) && !hasCountry) {
-        res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`, { headers: { "Accept": "application/json" } });
-        data = await res.json();
-      }
-      if (!data || data.length === 0) return null;
-      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), displayName: data[0].display_name || place };
-    }
-
-    async function getOsrmDistanceKm(c1, c2) {
-      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${c1.lon},${c1.lat};${c2.lon},${c2.lat}?overview=false`);
-      if (!res.ok) throw new Error("Error consultando OSRM");
-      const data = await res.json();
-      if (!data.routes || data.routes.length === 0) return null;
-      return data.routes[0].distance / 1000;
-    }
-
-    async function buscarYCotizar() {
-      const origen = document.getElementById("input-origen").value.trim();
-      const destino = document.getElementById("input-destino").value.trim();
-      if (!origen || !destino) {
-        showToast("Ingresa un origen y un destino válidos.", "error");
-        return;
-      }
-
-      const match = buscarEnExcel(origen, destino);
-      if (match) {
-        document.getElementById("input-origen").value = match.origen;
-        document.getElementById("input-destino").value = match.destino;
-        document.getElementById("input-km-ida").value = match.kmIda.toFixed(2);
-        document.getElementById("input-km-ida").readOnly = true;
-        document.getElementById("select-categoria").value = match.categoria;
-        document.getElementById("input-dias").value = match.dias;
-        document.getElementById("input-noches").value = match.noches;
-        document.getElementById("input-peajes").value = match.peajes.toFixed(2);
-        document.getElementById("input-fronteras").value = match.fronteras.toFixed(2);
-        setBadgeFuente("excel");
-        setStatusBanner("");
-        recalcular();
-        showToast(`Ruta encontrada en Excel: ${match.kmIda.toFixed(2)} km ida`);
-        return;
-      }
-
-      const btn = document.getElementById("btn-cotizar");
-      const btnText = document.getElementById("btn-cotizar-text");
-      btn.disabled = true;
-      btnText.textContent = "Consultando OSRM...";
-      setStatusBanner("Ruta no encontrada en el Excel. Consultando OpenStreetMap (Nominatim) y OSRM...", "loading");
-
-      try {
-        const [coordOrigen, coordDestino] = await Promise.all([geocodeNominatim(origen), geocodeNominatim(destino)]);
-        if (!coordOrigen || !coordDestino) throw new Error("No se encontraron coordenadas para uno o ambos lugares.");
-        const km = await getOsrmDistanceKm(coordOrigen, coordDestino);
-        if (km === null || isNaN(km)) throw new Error("No se pudo calcular una ruta vial.");
-
-        const isSV = /el salvador/i.test(coordOrigen.displayName) && /el salvador/i.test(coordDestino.displayName);
-        const cat = isSV ? "Local" : "Internacional";
-
-        document.getElementById("input-km-ida").value = km.toFixed(2);
-        document.getElementById("select-categoria").value = cat;
-        if (cat === "Internacional" && km > 450) document.getElementById("input-dias").value = 2;
-
-        // Agregar automáticamente la nueva ruta a la base local para que quede actualizada
-        const diasCalc = (cat === "Internacional" && km > 450) ? 2 : 1;
-        guardarNuevaRutaEnBase({
-          origen,
-          destino,
-          categoria: cat,
-          kmIda: Number(km.toFixed(2)),
-          peajes: Number(document.getElementById("input-peajes").value) || 0,
-          fronteras: Number(document.getElementById("input-fronteras").value) || 0,
-          dias: diasCalc,
-          noches: Number(document.getElementById("input-noches").value) || 0
-        });
-
-        setBadgeFuente("internet");
-        setStatusBanner(`Distancia vial obtenida en internet: ${km.toFixed(2)} km ida (${cat}) y agregada automáticamente a tu base de rutas.`, "success");
-        recalcular();
-        showToast(`Nueva ruta guardada en la base: ${origen} → ${destino} (${km.toFixed(2)} km)`, "info");
-      } catch (err) {
-        console.error(err);
-        setStatusBanner(`${err.message || "Error de conexión."} Puedes editar los Km Ida manualmente.`, "error");
-        document.getElementById("input-km-ida").readOnly = false;
-        setBadgeFuente("manual");
-        showToast("No se pudo consultar en línea. Edita los km manualmente.", "error");
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = "Calcular / Buscar en Internet (OSRM)";
-      }
-    }
-
-    function toggleEditKm() {
-      const input = document.getElementById("input-km-ida");
-      input.readOnly = !input.readOnly;
-      if (!input.readOnly) {
-        input.focus();
-        input.select();
-        setBadgeFuente("manual");
-      }
-    }
-
-    function swapOriginDestination() {
-      const o = document.getElementById("input-origen");
-      const d = document.getElementById("input-destino");
-      const tmp = o.value;
-      o.value = d.value;
-      d.value = tmp;
-      buscarYCotizar();
-    }
-
-    // 5. CÁLCULO FINANCIERO EXACTO (km_operativos = km_ida * 2 interno)
-    function calcularCosteo({ kmIda, categoria, dias, noches, peajes, fronteras, pasajeros, margen }) {
-      const kmOperativos = kmIda * 2;
-      const combPorKm = supuestos.precioCombustible / supuestos.rendimientoKmGal;
-
-      const combustible = kmOperativos * combPorKm;
-      const mantenimiento = kmOperativos * supuestos.mantLlantasKm;
-      const depreciacion = kmOperativos * supuestos.depreciacionKm;
-      const seguroAdmin = supuestos.seguroAdminViaje;
-      const tarifaConductor = categoria === "Internacional" ? supuestos.conductorIntlDia : supuestos.conductorLocalDia;
-      const conductor = tarifaConductor * dias;
-      const pernocta = supuestos.pernoctaNoche * noches;
-
-      const costoOperativo = combustible + conductor + mantenimiento + depreciacion + seguroAdmin + pernocta + peajes + fronteras;
-      const precioSinIva = costoOperativo / (1 - margen);
-      const iva = precioSinIva * (supuestos.ivaPct / 100);
-      const precioFinal = precioSinIva + iva;
-      const utilidad = precioSinIva - costoOperativo;
-      const utilidadPorPax = pasajeros > 0 ? utilidad / pasajeros : 0;
-      const tarifaPorPax = pasajeros > 0 ? precioFinal / pasajeros : 0;
-      const costoPorKm = kmOperativos > 0 ? costoOperativo / kmOperativos : 0;
-
-      return {
-        kmIda, kmOperativos, categoria, dias, noches, pasajeros, margen,
-        combustible, conductor, mantenimiento, depreciacion, seguroAdmin, pernocta,
-        peajes, fronteras, costoOperativo, precioSinIva, iva,
-        precioFinal, utilidad, utilidadPorPax, tarifaPorPax, costoPorKm
-      };
-    }
-
-    function recalcular() {
-      const origen = document.getElementById("input-origen").value.trim() || "Origen";
-      const destino = document.getElementById("input-destino").value.trim() || "Destino";
-      const kmIda = Math.max(0, parseFloat(document.getElementById("input-km-ida").value) || 0);
-      const categoria = document.getElementById("select-categoria").value;
-      const dias = Math.max(1, parseInt(document.getElementById("input-dias").value) || 1);
-      const noches = Math.max(0, parseInt(document.getElementById("input-noches").value) || 0);
-      const peajes = Math.max(0, parseFloat(document.getElementById("input-peajes").value) || 0);
-      const fronteras = Math.max(0, parseFloat(document.getElementById("input-fronteras").value) || 0);
-      const pasajeros = Math.max(1, parseInt(document.getElementById("input-pasajeros").value) || supuestos.capacidadPax);
-
-      const res = calcularCosteo({ kmIda, categoria, dias, noches, peajes, fronteras, pasajeros, margen: currentMargen });
-      ultimoCalculo = { ...res, origen, destino };
-
-      document.getElementById("res-ruta-titulo").textContent = `${origen} → ${destino}`;
-      document.getElementById("res-ruta-subtitulo").textContent = `${res.kmIda.toFixed(2)} km ida • ${res.kmOperativos.toFixed(2)} km operativos (interno ×2) • Categoría: ${categoria}`;
-
-      document.getElementById("kpi-precio-final").textContent = fmtMoney(res.precioFinal);
-      document.getElementById("kpi-costo-op").textContent = fmtMoney(res.costoOperativo);
-      document.getElementById("kpi-costo-km").textContent = `${fmtMoney(res.costoPorKm)} / km op.`;
-      document.getElementById("kpi-precio-sin-iva").textContent = fmtMoney(res.precioSinIva);
-      document.getElementById("kpi-iva").textContent = `IVA: ${fmtMoney(res.iva)}`;
-      document.getElementById("kpi-utilidad").textContent = fmtMoney(res.utilidad);
-      document.getElementById("kpi-margen-real").textContent = `Margen: ${(currentMargen * 100).toFixed(1)}%`;
-      document.getElementById("kpi-utilidad-pax").textContent = fmtMoney(res.utilidadPorPax);
-      document.getElementById("kpi-pax-label").textContent = `Base: ${pasajeros} pax`;
-      document.getElementById("kpi-tarifa-pax").textContent = fmtMoney(res.tarifaPorPax);
-
-      const filas = [
-        { label: "Combustible", val: res.combustible },
-        { label: `Conductor (${categoria}, ${dias}d)`, val: res.conductor },
-        { label: "Mantenimiento y llantas", val: res.mantenimiento },
-        { label: "Depreciación económica", val: res.depreciacion },
-        { label: "Seguro y admin. fijo", val: res.seguroAdmin },
-        { label: `Pernocta (${noches} noche${noches === 1 ? "" : "s"})`, val: res.pernocta },
-        { label: "Peajes / Parqueo", val: res.peajes },
-        { label: "Fronteras / Permisos", val: res.fronteras }
-      ];
-
-      document.getElementById("tabla-desglose-body").innerHTML = filas.map(f => {
-        const pct = res.costoOperativo > 0 ? (f.val / res.costoOperativo) * 100 : 0;
-        return `
-          <tr>
-            <td class="py-1.5 text-slate-600">${f.label}</td>
-            <td class="py-1.5 text-right font-medium text-slate-800">${fmtMoney(f.val)}</td>
-            <td class="py-1.5 text-right text-slate-400">${pct.toFixed(1)}%</td>
-          </tr>
-        `;
-      }).join("") + `
-        <tr class="bg-slate-50 font-bold border-t border-slate-200">
-          <td class="py-2 text-brand-900">Costo Operativo Total</td>
-          <td class="py-2 text-right text-brand-900">${fmtMoney(res.costoOperativo)}</td>
-          <td class="py-2 text-right text-slate-500">100%</td>
-        </tr>
-        <tr class="text-emerald-700 font-semibold">
-          <td class="py-1.5">Utilidad (${(currentMargen * 100).toFixed(0)}% MU)</td>
-          <td class="py-1.5 text-right">${fmtMoney(res.utilidad)}</td>
-          <td class="py-1.5 text-right">—</td>
-        </tr>
-        <tr class="font-semibold text-slate-700">
-          <td class="py-1.5">Precio sin IVA</td>
-          <td class="py-1.5 text-right">${fmtMoney(res.precioSinIva)}</td>
-          <td class="py-1.5 text-right">—</td>
-        </tr>
-        <tr class="text-slate-600">
-          <td class="py-1.5">IVA (${supuestos.ivaPct}%)</td>
-          <td class="py-1.5 text-right">${fmtMoney(res.iva)}</td>
-          <td class="py-1.5 text-right">—</td>
-        </tr>
-        <tr class="bg-brand-900 text-white font-bold">
-          <td class="py-2 px-2 rounded-l-lg">Total al Cliente</td>
-          <td class="py-2 px-2 text-right text-emerald-400">${fmtMoney(res.precioFinal)}</td>
-          <td class="py-2 px-2 rounded-r-lg text-right">—</td>
-        </tr>
-      `;
-
-      updateChart(res);
-      document.getElementById("rutas-margen-lbl").textContent = `${(currentMargen * 100).toFixed(0)}%`;
-      actualizarVistaPDF();
-    }
-
-    // 6. ACTUALIZAR VISTA OFICIAL PDF (SIN "ida y vuelta")
-    function actualizarVistaPDF() {
-      if (!ultimoCalculo) return;
-      const c = ultimoCalculo;
-      const cliente = document.getElementById("pdf-input-cliente").value.trim() || "Cliente";
-      const emision = formatearFechaEspanol(document.getElementById("pdf-input-emision").value);
-      const numero = document.getElementById("pdf-input-numero").value.trim() || "TM-2026-001";
-      const fechaServicio = document.getElementById("pdf-input-fecha-servicio").value.trim() || "—";
-      const horaSalida = document.getElementById("pdf-input-hora-salida").value || "—";
-      const vehiculo = document.getElementById("pdf-input-vehiculo").value.trim() || "Toyota Hiace 2027";
-      const modalidad = document.getElementById("pdf-input-modalidad").value.trim() || "Transporte privado";
-      const nota = document.getElementById("pdf-input-nota").value.trim();
-
-      document.getElementById("pdf-out-cliente").textContent = cliente;
-      document.getElementById("pdf-out-emision").textContent = emision;
-      document.getElementById("pdf-out-numero").textContent = numero;
-      document.getElementById("pdf-out-pasajeros").textContent = c.pasajeros;
-      document.getElementById("pdf-out-fecha-servicio").textContent = fechaServicio;
-      document.getElementById("pdf-out-vehiculo").textContent = vehiculo;
-      document.getElementById("pdf-out-modalidad").textContent = modalidad;
-
-      // Tabla de movimientos (01 principal + extras opcionales)
-      const movs = [
-        { fecha: fechaServicio, hora: horaSalida, origen: c.origen, destino: c.destino },
-        ...movimientosExtra
-      ];
-      document.getElementById("pdf-out-movimientos").innerHTML = movs.map((m, i) => `
-        <tr class="${i % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
-          <td class="py-2 px-3 text-center border border-slate-300 font-semibold">${String(i + 1).padStart(2, '0')}</td>
-          <td class="py-2 px-3 border border-slate-300">${m.fecha || '—'}</td>
-          <td class="py-2 px-3 text-center border border-slate-300">${m.hora || '—'}</td>
-          <td class="py-2 px-3 border border-slate-300">${m.origen || '—'}</td>
-          <td class="py-2 px-3 border border-slate-300">${m.destino || '—'}</td>
-        </tr>
-      `).join("");
-
-      // 03 / Servicios incluidos
-      document.getElementById("pdf-out-incluidos").textContent =
-        `Transporte exclusivo para ${c.pasajeros} pasajeros, conductor, combustible, aire acondicionado y seguro del vehículo y pasajeros, conforme a las condiciones de la póliza. Nos comprometemos a brindar un servicio puntual, cómodo y responsable.`;
-
-      // 04 / Precio total (sin costos internos ni margen)
-      document.getElementById("pdf-out-precio-total").textContent = `${fmtMoney(c.precioFinal)} USD`;
-
-      // 05 / Condiciones del servicio
-      const destinoFinal = movs[movs.length - 1].destino || c.destino;
-      const condiciones = [
-        "Cancelación sin penalización hasta 72 horas antes del servicio.",
-        nota || "La parada en Soyapango contempla únicamente el descenso de pasajeros.",
-        "Cambios de itinerario, paradas adicionales o esperas extraordinarias podrán generar cargos adicionales, previa coordinación.",
-        `El punto exacto de abordaje se coordinará con el cliente. El servicio finaliza en ${destinoFinal}.`
-      ];
-      document.getElementById("pdf-out-condiciones").innerHTML = condiciones.map(txt => `<li>${txt}</li>`).join("");
-
-      // Observaciones (solo visible en PDF si hay texto)
-      const obs = (document.getElementById("pdf-input-observaciones").value || "").trim();
-      const obsBlock = document.getElementById("pdf-out-observaciones-block");
-      if (obs) {
-        document.getElementById("pdf-out-observaciones-text").textContent = obs;
-        obsBlock.classList.remove("hidden");
-      } else {
-        obsBlock.classList.add("hidden");
-      }
-    }
-
-    function abrirVistaPreviaPDF() {
-      actualizarVistaPDF();
-      const sheetHTML = document.getElementById("print-cotizacion-pdf").innerHTML;
-      document.getElementById("pdf-preview-mount").innerHTML = sheetHTML;
-      document.getElementById("modal-pdf-preview").classList.remove("hidden");
-    }
-
-    function cerrarVistaPreviaPDF() {
-      document.getElementById("modal-pdf-preview").classList.add("hidden");
-    }
-
-    function imprimirPDFCliente() {
-      actualizarVistaPDF();
-      window.print();
-    }
-
-    // Gestión de movimientos extra para el PDF
-    function agregarMovimiento() {
-      movimientosExtra.push({
-        fecha: document.getElementById("pdf-input-fecha-servicio").value.trim(),
-        hora: "",
-        origen: "",
-        destino: ""
-      });
-      renderMovimientosExtra();
-      actualizarVistaPDF();
-    }
-
-    function eliminarMovimiento(idx) {
-      movimientosExtra.splice(idx, 1);
-      renderMovimientosExtra();
-      actualizarVistaPDF();
-    }
-
-    function updateMovimientoExtra(idx, field, val) {
-      movimientosExtra[idx][field] = val;
-      actualizarVistaPDF();
-    }
-
-    function renderMovimientosExtra() {
-      const container = document.getElementById("movimientos-extra-container");
-      container.innerHTML = movimientosExtra.map((m, idx) => `
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 relative">
-          <input type="text" value="${m.fecha}" placeholder="Fecha" oninput="updateMovimientoExtra(${idx}, 'fecha', this.value)"
-            class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none" />
-          <input type="time" value="${m.hora}" oninput="updateMovimientoExtra(${idx}, 'hora', this.value)"
-            class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none" />
-          <input type="text" value="${m.origen}" placeholder="Origen" oninput="updateMovimientoExtra(${idx}, 'origen', this.value)"
-            class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none" />
-          <div class="flex gap-1">
-            <input type="text" value="${m.destino}" placeholder="Destino" oninput="updateMovimientoExtra(${idx}, 'destino', this.value)"
-              class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none" />
-            <button onclick="eliminarMovimiento(${idx})" title="Eliminar" class="text-red-500 hover:bg-red-50 px-2 rounded-lg text-xs font-bold">×</button>
-          </div>
+    function renderSavedQuotes() {
+      const quotes = JSON.parse(localStorage.getItem(STORAGE_QUOTES_KEY) || '[]');
+      document.getElementById('savedQuotes').innerHTML = quotes.map(q => `
+        <div class="saved-item">
+          <span style="cursor:pointer;" onclick="loadQuote('${q.id}')"><strong>${q.id}</strong> — $${Number(q.total).toFixed(2)}</span>
+          <button type="button" class="danger" onclick="deleteQuote('${q.id}')">Eliminar</button>
         </div>
-      `).join("");
+      `).join('') || '<div style="color:#666;">Sin cotizaciones guardadas.</div>';
     }
 
-    // 7. GRÁFICO CHART.JS
-    function updateChart(res) {
-      const ctx = document.getElementById("costChart").getContext("2d");
-      const dataValues = [
-        Number(res.combustible.toFixed(2)),
-        Number(res.conductor.toFixed(2)),
-        Number(res.mantenimiento.toFixed(2)),
-        Number(res.depreciacion.toFixed(2)),
-        Number(res.seguroAdmin.toFixed(2)),
-        Number(res.pernocta.toFixed(2)),
-        Number((res.peajes + res.fronteras).toFixed(2))
-      ];
-      if (costChart) {
-        costChart.data.datasets[0].data = dataValues;
-        costChart.update();
-        return;
-      }
-      costChart = new Chart(ctx, {
-        type: "doughnut",
-        data: {
-          labels: ["Combustible", "Conductor", "Mant./Llantas", "Depreciación", "Seguro/Admin", "Pernocta", "Peajes/Front."],
-          datasets: [{
-            data: dataValues,
-            backgroundColor: ["#0f2a4a", "#10b981", "#3b82f6", "#64748b", "#c89b3c", "#8b5cf6", "#ef4444"],
-            borderWidth: 2,
-            borderColor: "#ffffff"
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "62%",
-          plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10, family: "Inter" }, padding: 8 } },
-            tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${fmtMoney(ctx.raw)}` } }
-          }
-        }
-      });
+    function loadQuote(id) {
+      const quotes = JSON.parse(localStorage.getItem(STORAGE_QUOTES_KEY) || '[]');
+      const q = quotes.find(item => item.id === id);
+      if (!q) return;
+      document.getElementById('numCot').value = q.id;
+      document.getElementById('cliente').value = q.cliente || '';
+      document.getElementById('fechaEmision').value = q.fechaEmision || '';
+      document.getElementById('pasajeros').value = q.pasajeros || 12;
+      document.getElementById('vehiculo').value = q.vehiculo || 'Toyota Hiace 2027';
+      document.getElementById('modalidad').value = q.modalidad || 'Transporte privado nocturno';
+      document.getElementById('observaciones').value = q.observaciones || '';
+      tramos = q.tramos || [];
+      renderTramosEditor();
+      recalcularYGuardar(false);
     }
 
-    // 8. CONTROLES DE MARGEN
-    function onMarginChange(val) {
-      currentMargen = parseFloat(val) / 100;
-      document.getElementById("lbl-margen").textContent = `${val}%`;
-      recalcular();
-      if (!document.getElementById("tab-rutas").classList.contains("hidden")) renderTablaRutas();
-    }
-
-    function setMargin(pct) {
-      document.getElementById("slider-margen").value = pct;
-      onMarginChange(pct);
-    }
-
-    // 9. COPIAR RESUMEN PARA WHATSAPP (SIN "ida y vuelta")
-    function copiarCotizacionWhatsApp() {
-      if (!ultimoCalculo) return;
-      const c = ultimoCalculo;
-      const cliente = document.getElementById("pdf-input-cliente").value.trim() || "Cliente";
-      const numero = document.getElementById("pdf-input-numero").value.trim() || "TM-2026-001";
-      const fechaServicio = document.getElementById("pdf-input-fecha-servicio").value.trim() || "—";
-      const horaSalida = document.getElementById("pdf-input-hora-salida").value || "—";
-      const vehiculo = document.getElementById("pdf-input-vehiculo").value.trim() || "Toyota Hiace 2027";
-      const modalidad = document.getElementById("pdf-input-modalidad").value.trim() || "Transporte privado";
-      const obs = (document.getElementById("pdf-input-observaciones").value || "").trim();
-
-      const texto =
-`*COTIZACIÓN — TRANSMOSAICO (Grupo Mosaico)*
-Cotización N.°: ${numero}
-Cliente: ${cliente}
-Fecha del servicio: ${fechaServicio} | Hora de salida: ${horaSalida}
-Ruta: ${c.origen} → ${c.destino}
-Pasajeros: ${c.pasajeros} | Vehículo: ${vehiculo}
-Modalidad: ${modalidad}
-
-*Precio total del servicio: ${fmtMoney(c.precioFinal)} USD* (impuestos incluidos)${obs ? `\n\nObservaciones: ${obs}` : ""}
-
-WhatsApp: +503 7908-2488
-_Tú lo planeas, nosotros te llevamos._`;
-
-      const textarea = document.createElement("textarea");
-      textarea.value = texto;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      try {
-        document.execCommand("copy");
-        showToast("Resumen copiado para WhatsApp.");
-      } catch (e) {
-        showToast("No se pudo copiar el texto.", "error");
-      }
-      document.body.removeChild(textarea);
-    }
-
-    // 10. TABLA DE RUTAS
-    function setFiltroCategoria(cat) {
-      filtroCategoria = cat;
-      document.querySelectorAll(".filtro-btn").forEach(btn => {
-        btn.className = "filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-brand-900";
-      });
-      document.getElementById(`filtro-${cat}`).className = "filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-900 shadow-sm";
-      renderTablaRutas();
-    }
-
-    function renderTablaRutas() {
-      const q = normalizeText(document.getElementById("search-rutas").value);
-      const filtradas = ALL_ROUTES.filter(r => {
-        const matchCat = filtroCategoria === "Todas" || r.categoria === filtroCategoria;
-        const matchQ = !q || normalizeText(r.origen).includes(q) || normalizeText(r.destino).includes(q);
-        return matchCat && matchQ;
-      });
-      document.getElementById("tabla-rutas-body").innerHTML = filtradas.map(r => {
-        const calc = calcularCosteo({
-          kmIda: r.kmIda, categoria: r.categoria, dias: r.dias, noches: r.noches,
-          peajes: r.peajes, fronteras: r.fronteras, pasajeros: supuestos.capacidadPax, margen: currentMargen
+    function deleteQuote(id) {
+      const quotes = JSON.parse(localStorage.getItem(STORAGE_QUOTES_KEY) || '[]').filter(q => q.id !== id);
+      localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(quotes));
+      renderSavedQuotes();
+      if (EXEC_URL_2) {
+        fetch(EXEC_URL_2, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_quote', id })
         });
-        const badgeClass = r.categoria === "Internacional"
-          ? "bg-blue-50 text-blue-700 border-blue-200"
-          : "bg-emerald-50 text-emerald-700 border-emerald-200";
-        return `
-          <tr onclick='cargarRutaDesdeTabla(${JSON.stringify(r).replace(/'/g, "&#39;")})' class="hover:bg-emerald-50/60 cursor-pointer transition">
-            <td class="py-2.5 px-4 font-medium text-slate-800">${r.origen}</td>
-            <td class="py-2.5 px-4 font-medium text-slate-800">${r.destino}</td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${r.categoria}</span></td>
-            <td class="py-2.5 px-3 text-right text-slate-600">${r.kmIda.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-600">${calc.kmOperativos.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-700">${fmtMoney(calc.costoOperativo)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-700">${fmtMoney(calc.precioSinIva)}</td>
-            <td class="py-2.5 px-4 text-right font-bold text-brand-900">${fmtMoney(calc.precioFinal)}</td>
-          </tr>
-        `;
-      }).join("");
-      document.getElementById("rutas-count-info").textContent = `Mostrando ${filtradas.length} de ${ALL_ROUTES.length} rutas.`;
-    }
-
-    function cargarRutaDesdeTabla(r) {
-      document.getElementById("input-origen").value = r.origen;
-      document.getElementById("input-destino").value = r.destino;
-      document.getElementById("input-km-ida").value = r.kmIda.toFixed(2);
-      document.getElementById("input-km-ida").readOnly = true;
-      document.getElementById("select-categoria").value = r.categoria;
-      document.getElementById("input-dias").value = r.dias;
-      document.getElementById("input-noches").value = r.noches;
-      document.getElementById("input-peajes").value = r.peajes.toFixed(2);
-      document.getElementById("input-fronteras").value = r.fronteras.toFixed(2);
-      setBadgeFuente("excel");
-      setStatusBanner("");
-      switchTab("simulador");
-      recalcular();
-      showToast(`Ruta cargada: ${r.origen} → ${r.destino}`);
-    }
-
-    // 11. SUPUESTOS EDITABLES
-    const SUPUESTOS_META = [
-      { key: "precioCombustible", label: "Precio combustible ($ / galón)", step: "0.05" },
-      { key: "rendimientoKmGal", label: "Rendimiento (km / galón)", step: "0.5" },
-      { key: "mantLlantasKm", label: "Mantenimiento y llantas ($ / km)", step: "0.0001" },
-      { key: "depreciacionKm", label: "Depreciación económica ($ / km)", step: "0.0001" },
-      { key: "seguroAdminViaje", label: "Seguro y admin. fijo ($ / servicio)", step: "0.01" },
-      { key: "conductorLocalDia", label: "Conductor local ($ / día, 8h)", step: "0.1" },
-      { key: "conductorIntlDia", label: "Conductor internacional ($ / día)", step: "1" },
-      { key: "pernoctaNoche", label: "Pernocta conductor ($ / noche)", step: "1" },
-      { key: "capacidadPax", label: "Capacidad comercial (pasajeros)", step: "1" },
-      { key: "ivaPct", label: "IVA (%)", step: "0.5" }
-    ];
-
-    function renderSupuestos() {
-      document.getElementById("grid-supuestos").innerHTML = SUPUESTOS_META.map(m => `
-        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
-          <label for="sup-${m.key}" class="block text-xs font-semibold text-amber-900 mb-1.5">${m.label}</label>
-          <input id="sup-${m.key}" type="number" step="${m.step}" value="${supuestos[m.key]}"
-            oninput="updateSupuesto('${m.key}', this.value)"
-            class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-bold text-sm text-brand-900 focus:ring-2 focus:ring-emerald-500 outline-none" />
-        </div>
-      `).join("");
-      actualizarResumenSupuestos();
-    }
-
-    function updateSupuesto(key, value) {
-      const num = parseFloat(value);
-      if (isNaN(num) || num < 0) return;
-      supuestos[key] = num;
-      if (key === "capacidadPax") document.getElementById("input-pasajeros").value = Math.max(1, Math.round(num));
-      actualizarResumenSupuestos();
-      recalcular();
-    }
-
-    function actualizarResumenSupuestos() {
-      const combKm = supuestos.precioCombustible / (supuestos.rendimientoKmGal || 1);
-      const varKm = combKm + supuestos.mantLlantasKm + supuestos.depreciacionKm;
-      document.getElementById("sup-comb-km").textContent = `$${combKm.toFixed(4)} / km`;
-      document.getElementById("sup-var-km").textContent = `$${varKm.toFixed(4)} / km`;
-      document.getElementById("sup-cond-local-calc").textContent = `${fmtMoney(supuestos.conductorLocalDia)} / día`;
-    }
-
-    function restaurarSupuestos() {
-      supuestos = { ...SUPUESTOS_DEFAULT };
-      document.getElementById("input-pasajeros").value = supuestos.capacidadPax;
-      renderSupuestos();
-      recalcular();
-      renderTablaRutas();
-      showToast("Supuestos restaurados a los valores originales.");
-    }
-
-    // 12. PESTAÑAS E INICIALIZACIÓN
-    function switchTab(tab) {
-      ["simulador", "historial", "rutas", "supuestos"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-btn-${t}`);
-        btn.className = t === tab
-          ? "tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-white shadow"
-          : "tab-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-200 hover:bg-white/10";
-      });
-      if (tab === "rutas") renderTablaRutas();
-      if (tab === "historial") renderTablaHistorial();
-    }
-
-    // 13. BASE DE DATOS GRATUITA (LOCALSTORAGE + GOOGLE SHEETS / APPS SCRIPT)
-    function actualizarEstadoBD() {
-      const lbl = document.getElementById("bd-status-label");
-      if (!lbl) return;
-      if (bdApiUrl) {
-        lbl.textContent = "Conectado a Google Sheets";
-        lbl.className = "font-semibold text-emerald-600";
-      } else {
-        lbl.textContent = "Modo local (sin URL configurada)";
-        lbl.className = "font-semibold text-amber-600";
-      }
-      const badge = document.getElementById("total-history-badge");
-      if (badge) badge.textContent = historialCotizaciones.length;
-    }
-
-    function abrirModalBD() {
-      document.getElementById("input-bd-url").value = bdApiUrl;
-      document.getElementById("modal-bd").classList.remove("hidden");
-    }
-
-    function cerrarModalBD() {
-      document.getElementById("modal-bd").classList.add("hidden");
-    }
-
-    function guardarUrlBD() {
-      bdApiUrl = document.getElementById("input-bd-url").value.trim();
-      localStorage.setItem("transmosaico_bd_url", bdApiUrl);
-      actualizarEstadoBD();
-      cerrarModalBD();
-      showToast(bdApiUrl ? "URL de Google Apps Script guardada." : "Modo local activado.");
-    }
-
-    function persistirHistorialLocal() {
-      localStorage.setItem("transmosaico_historial", JSON.stringify(historialCotizaciones));
-      actualizarEstadoBD();
-      renderTablaHistorial();
-    }
-
-    function construirPayloadCotizacion() {
-      if (!ultimoCalculo) recalcular();
-      const c = ultimoCalculo;
-      const cotizacion_n = document.getElementById("pdf-input-numero").value.trim() || generarSiguienteNumero();
-      const fechaServicio = document.getElementById("pdf-input-fecha-servicio").value.trim();
-      const horaSalida = document.getElementById("pdf-input-hora-salida").value;
-      return {
-        action: "upsert",
-        cotizacion_n,
-        cliente: document.getElementById("pdf-input-cliente").value.trim() || "Cliente",
-        fecha_emision: document.getElementById("pdf-input-emision").value,
-        fecha_servicio: fechaServicio,
-        hora_salida: horaSalida,
-        pasajeros: c.pasajeros,
-        vehiculo: document.getElementById("pdf-input-vehiculo").value.trim() || "Toyota Hiace 2027",
-        modalidad: document.getElementById("pdf-input-modalidad").value.trim() || "Transporte privado",
-        origen: c.origen,
-        destino: c.destino,
-        km_ida: Number(c.kmIda.toFixed(2)),
-        categoria: c.categoria,
-        dias: c.dias,
-        noches: c.noches,
-        peajes: c.peajes,
-        fronteras: c.fronteras,
-        margen_pct: Math.round(currentMargen * 100),
-        precio_total: Number(c.precioFinal.toFixed(2)),
-        estado: document.getElementById("pdf-input-estado").value,
-        nota: document.getElementById("pdf-input-nota").value.trim(),
-        observaciones: document.getElementById("pdf-input-observaciones").value.trim(),
-        movimientos: [
-          { fecha: fechaServicio, hora: horaSalida, origen: c.origen, destino: c.destino },
-          ...movimientosExtra
-        ]
-      };
-    }
-
-    async function guardarCotizacionBD() {
-      const payload = construirPayloadCotizacion();
-      const idx = historialCotizaciones.findIndex(item => item.cotizacion_n === payload.cotizacion_n);
-      if (idx >= 0) {
-        historialCotizaciones[idx] = { ...payload };
-      } else {
-        historialCotizaciones.unshift({ ...payload });
-      }
-      persistirHistorialLocal();
-
-      if (bdApiUrl || DEFAULT_BD_URLS.length > 0) {
-        try {
-          await enviarATodasLasBD(payload);
-          showToast(`Cotización ${payload.cotizacion_n} guardada y enviada a Google Sheets.`);
-        } catch (err) {
-          console.error(err);
-          showToast(`Guardada localmente. Error enviando a Sheets.`, "error");
-        }
-      } else {
-        showToast(`Cotización ${payload.cotizacion_n} guardada en historial local.`);
       }
     }
 
-    function generarSiguienteNumero() {
-      const year = new Date().getFullYear();
-      let maxNum = 0;
-      historialCotizaciones.forEach(c => {
-        const m = String(c.cotizacion_n || "").match(/(\d+)$/);
-        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
-      });
-      return `TM-${year}-${String(maxNum + 1).padStart(3, "0")}`;
+    function compartirWhatsApp() {
+      const total = document.getElementById('prevTotal').textContent;
+      const numCot = document.getElementById('numCot').value;
+      const obs = document.getElementById('observaciones').value;
+      const lines = tramos.map((t, i) => `${i + 1}. ${t.fecha} ${t.hora} | ${t.origen} -> ${t.destino} (${Number(t.kmIda || 0).toFixed(2)} km)`);
+      const text = [
+        `*TRANSMOSAICO - Cotización ${numCot}*`,
+        `Vehículo: ${document.getElementById('vehiculo').value} | Pasajeros: ${document.getElementById('pasajeros').value}`,
+        '*Tramos:*',
+        ...lines,
+        obs ? `*Observaciones:* ${obs}` : '',
+        `*Total:* $${total} USD`
+      ].filter(Boolean).join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
-    function nuevaCotizacion() {
-      document.getElementById("pdf-input-numero").value = generarSiguienteNumero();
-      document.getElementById("pdf-input-cliente").value = "";
-      document.getElementById("pdf-input-emision").value = new Date().toISOString().split("T")[0];
-      document.getElementById("pdf-input-nota").value = "";
-      document.getElementById("pdf-input-observaciones").value = "";
-      document.getElementById("pdf-input-estado").value = "Emitida";
-      movimientosExtra = [];
-      renderMovimientosExtra();
-      actualizarVistaPDF();
-      showToast("Formulario listo para nueva cotización.");
-    }
-
-    function solicitarEliminarActual() {
-      const num = document.getElementById("pdf-input-numero").value.trim();
-      if (!num) {
-        showToast("No hay un número de cotización seleccionado.", "error");
-        return;
-      }
-      abrirConfirmEliminar(num);
-    }
-
-    function abrirConfirmEliminar(cotizacionN) {
-      pendingDeleteId = cotizacionN;
-      document.getElementById("confirm-delete-msg").textContent =
-        `¿Seguro que deseas eliminar la cotización ${cotizacionN} del historial local y de Google Sheets?`;
-      document.getElementById("modal-confirm-delete").classList.remove("hidden");
-      document.getElementById("btn-confirm-delete-yes").onclick = () => confirmarEliminar(cotizacionN);
-    }
-
-    function cerrarModalConfirm() {
-      pendingDeleteId = null;
-      document.getElementById("modal-confirm-delete").classList.add("hidden");
-    }
-
-    async function confirmarEliminar(cotizacionN) {
-      cerrarModalConfirm();
-      historialCotizaciones = historialCotizaciones.filter(c => c.cotizacion_n !== cotizacionN);
-      persistirHistorialLocal();
-
-      if (bdApiUrl || DEFAULT_BD_URLS.length > 0) {
-        try {
-          await enviarATodasLasBD({ action: "delete", cotizacion_n: cotizacionN });
-          showToast(`Cotización ${cotizacionN} eliminada (local y solicitud enviada a Sheets).`);
-        } catch (err) {
-          console.error(err);
-          showToast(`Eliminada localmente. Error al notificar a Sheets.`, "error");
-        }
-      } else {
-        showToast(`Cotización ${cotizacionN} eliminada del historial local.`);
-      }
-    }
-
-    function cargarCotizacionDesdeHistorial(cotizacionN) {
-      const c = historialCotizaciones.find(item => item.cotizacion_n === cotizacionN);
-      if (!c) return;
-      document.getElementById("input-origen").value = c.origen || "";
-      document.getElementById("input-destino").value = c.destino || "";
-      document.getElementById("input-km-ida").value = Number(c.km_ida || 0).toFixed(2);
-      document.getElementById("select-categoria").value = c.categoria || "Local";
-      document.getElementById("input-dias").value = c.dias || 1;
-      document.getElementById("input-noches").value = c.noches || 0;
-      document.getElementById("input-peajes").value = Number(c.peajes || 0).toFixed(2);
-      document.getElementById("input-fronteras").value = Number(c.fronteras || 0).toFixed(2);
-      document.getElementById("input-pasajeros").value = c.pasajeros || 12;
-      if (c.margen_pct) setMargin(c.margen_pct);
-
-      document.getElementById("pdf-input-numero").value = c.cotizacion_n || "";
-      document.getElementById("pdf-input-cliente").value = c.cliente || "";
-      document.getElementById("pdf-input-emision").value = c.fecha_emision || new Date().toISOString().split("T")[0];
-      document.getElementById("pdf-input-fecha-servicio").value = c.fecha_servicio || "";
-      document.getElementById("pdf-input-hora-salida").value = c.hora_salida || "";
-      document.getElementById("pdf-input-vehiculo").value = c.vehiculo || "Toyota Hiace 2027";
-      document.getElementById("pdf-input-modalidad").value = c.modalidad || "Transporte privado";
-      document.getElementById("pdf-input-estado").value = c.estado || "Emitida";
-      document.getElementById("pdf-input-nota").value = c.nota || "";
-      document.getElementById("pdf-input-observaciones").value = c.observaciones || "";
-
-      const movs = Array.isArray(c.movimientos) ? c.movimientos : [];
-      movimientosExtra = movs.length > 1 ? movs.slice(1) : [];
-      renderMovimientosExtra();
-
-      recalcular();
-      switchTab("simulador");
-      showToast(`Cotización ${c.cotizacion_n} cargada para edición.`);
-    }
-
-    function renderTablaHistorial() {
-      const tbody = document.getElementById("tabla-historial-body");
-      if (!tbody) return;
-      const q = normalizeText(document.getElementById("search-historial")?.value || "");
-      const filtradas = historialCotizaciones.filter(c => {
-        if (!q) return true;
-        return normalizeText(c.cotizacion_n).includes(q)
-          || normalizeText(c.cliente).includes(q)
-          || normalizeText(c.origen).includes(q)
-          || normalizeText(c.destino).includes(q)
-          || normalizeText(c.observaciones).includes(q);
-      });
-
-      if (filtradas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No hay cotizaciones guardadas.</td></tr>`;
-      } else {
-        tbody.innerHTML = filtradas.map(c => `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-2.5 px-3 font-bold text-brand-900 whitespace-nowrap">${c.cotizacion_n || "—"}</td>
-            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${c.fecha_emision || "—"}</td>
-            <td class="py-2.5 px-3 font-medium text-slate-800">${c.cliente || "—"}</td>
-            <td class="py-2.5 px-3 text-slate-600">${c.origen || ""} → ${c.destino || ""}</td>
-            <td class="py-2.5 px-3 text-slate-500 max-w-[200px] truncate" title="${(c.observaciones || "").replace(/"/g, '&quot;')}">${c.observaciones || "—"}</td>
-            <td class="py-2.5 px-3 text-right font-bold text-brand-900 whitespace-nowrap">${fmtMoney(c.precio_total)}</td>
-            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${c.estado || "Emitida"}</span></td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">
-              <button onclick="cargarCotizacionDesdeHistorial('${c.cotizacion_n}')" class="text-xs font-semibold text-brand-700 hover:underline mr-2">Cargar</button>
-              <button onclick="abrirConfirmEliminar('${c.cotizacion_n}')" class="text-xs font-semibold text-red-600 hover:underline">Eliminar</button>
-            </td>
-          </tr>
-        `).join("");
-      }
-      document.getElementById("historial-count-info").textContent = `Mostrando ${filtradas.length} de ${historialCotizaciones.length} cotizaciones.`;
-    }
-
-    async function sincronizarDesdeSheets() {
-      if (!bdApiUrl) {
-        showToast("Configura primero la URL de Google Apps Script.", "error");
-        abrirModalBD();
-        return;
-      }
-      try {
-        const res = await fetch(bdApiUrl);
-        const json = await res.json();
-        if (json.status === "ok" && Array.isArray(json.data)) {
-          historialCotizaciones = json.data.map(r => ({
-            cotizacion_n: r.Cotizacion_N || r.cotizacion_n || "",
-            cliente: r.Cliente || r.cliente || "",
-            fecha_emision: r.Fecha_Emision || r.fecha_emision || "",
-            fecha_servicio: r.Fecha_Servicio || r.fecha_servicio || "",
-            pasajeros: Number(r.Pasajeros || r.pasajeros || 12),
-            vehiculo: r.Vehiculo || r.vehiculo || "Toyota Hiace 2027",
-            modalidad: r.Modalidad || r.modalidad || "",
-            origen: r.Origen || r.origen || "",
-            destino: r.Destino || r.destino || "",
-            km_ida: Number(r.Km_Ida || r.km_ida || 0),
-            precio_total: Number(r.Precio_Total_USD || r.precio_total || 0),
-            estado: r.Estado || r.estado || "Emitida",
-            observaciones: r.Observaciones || r.observaciones || "",
-            movimientos: (() => { try { return JSON.parse(r.Movimientos_JSON || "[]"); } catch { return []; } })()
-          })).filter(x => x.cotizacion_n);
-          persistirHistorialLocal();
-          showToast(`Sincronizadas ${historialCotizaciones.length} cotizaciones desde Google Sheets.`);
-        } else {
-          throw new Error("Formato inesperado");
-        }
-      } catch (err) {
-        console.error(err);
-        showToast("No se pudo sincronizar desde Google Sheets.", "error");
-      }
-    }
-    function exportarRutasCSV() {
-      if (ALL_ROUTES.length === 0) {
-        showToast("No hay rutas para exportar.", "error");
-        return;
-      }
-      const headers = ["Origen", "Destino", "Categoria", "Km_Ida", "Km_Operativos", "Peajes", "Fronteras", "Dias", "Noches", "Fuente"];
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [
-        headers.join(","),
-        ...ALL_ROUTES.map(r => [
-          r.origen, r.destino, r.categoria, r.kmIda, (r.kmIda * 2).toFixed(2),
-          r.peajes || 0, r.fronteras || 0, r.dias || 1, r.noches || 0,
-          r.origenFuente === "internet" ? "Internet (OSRM)" : "Plantilla Base"
-        ].map(esc).join(","))
+    function cargarCasoPrueba() {
+      tramos = [
+        { fecha: '2026-12-10', hora: '23:00', origen: 'San Salvador, La Gloria', destino: 'San Salvador, Estadio Cuscatlán', kmIda: 8.5 },
+        { fecha: '2026-12-11', hora: '00:00', origen: 'San Salvador, Estadio Cuscatlán', destino: 'Soyapango, Plaza Mundo', kmIda: 11.2 },
+        { fecha: '2026-12-11', hora: '01:00', origen: 'Soyapango, Plaza Mundo', destino: 'Apopa, Plaza Mundo', kmIda: 13.8 },
+        { fecha: '2026-12-11', hora: '02:00', origen: 'Apopa, Plaza Mundo', destino: 'San Salvador, La Gloria', kmIda: 14.4 }
       ];
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "costeo_de_rutas_actualizado.csv";
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Exportadas ${ALL_ROUTES.length} rutas a CSV para tu Excel.`);
+      renderTramosEditor();
+      recalcularYGuardar(true);
     }
 
-    function init() {
-      // Fecha de emisión por defecto: hoy
-      const today = new Date().toISOString().split("T")[0];
-      document.getElementById("pdf-input-emision").value = today;
-
-      const lugaresSet = new Set();
-      ALL_ROUTES.forEach(r => { lugaresSet.add(r.origen); lugaresSet.add(r.destino); });
-      document.getElementById("lista-lugares").innerHTML = Array.from(lugaresSet).map(l => `<option value="${l}"></option>`).join("");
-      document.getElementById("total-routes-badge").textContent = ALL_ROUTES.length;
-
-      actualizarEstadoBD();
-      renderSupuestos();
-      recalcular();
-    }
-
-    window.addEventListener("DOMContentLoaded", init);
+    // Inicio
+    addTramo({ fecha: '2026-12-10', hora: '23:00', origen: 'San Salvador, La Gloria', destino: 'San Salvador, Estadio Cuscatlán' });
+    renderSavedQuotes();
   </script>
 </body>
 </html>
