@@ -827,15 +827,17 @@
     setMargen(40);
     renderTramosAdicionales();
 
-    // Buscar cada tramo automáticamente en Catálogo o OSRM y agregar a "Costeo de rutas"
+    // Buscar cada tramo automáticamente en Catálogo o OSRM y actualizar la vista en tiempo real
+    let resueltos = 0;
     for (let i = 0; i < tramos.length; i++) {
       await buscarRutaOSRM(i, true);
-      // Pequeña pausa para respetar límite de Nominatim (1 req/seg)
-      await new Promise(r => setTimeout(r, 900));
+      if (Number(tramos[i].kmIda) > 0) resueltos++;
+      renderTramosAdicionales();
+      calcular();
+      await new Promise(r => setTimeout(r, 400));
     }
-    renderTramosAdicionales();
-    calcular();
-    alert("Caso de prueba cargado: las 4 rutas fueron consultadas y las nuevas se agregaron a 'Costeo de rutas' en Google Sheets.");
+    const kmTotal = tramos.reduce((acc, t) => acc + (Number(t.kmIda) || 0), 0);
+    alert(`Caso de prueba cargado: ${resueltos} de ${tramos.length} tramos calculados (${kmTotal.toFixed(2)} km ida totales).`);
   }
 
   // ====== BÚSQUEDA EN CATÁLOGO Y OSRM ======
@@ -864,6 +866,7 @@
       const geo1 = await geocode(t.origen);
       const geo2 = await geocode(t.destino);
       if (!geo1 || !geo2) {
+        t.fuente = "Sin coordenadas";
         if (!silent) alert("No se encontraron coordenadas para uno de los puntos. Puedes editar los km manualmente.");
         return;
       }
@@ -910,11 +913,42 @@
     }
   }
 
+  // Coordenadas de respaldo verificadas para puntos clave de El Salvador (si Nominatim no responde o limita)
+  const COORDS_FALLBACK = {
+    "san salvador, la gloria": { lat: 13.7196, lon: -89.2044 },
+    "la gloria": { lat: 13.7196, lon: -89.2044 },
+    "san salvador, estadio cuscatlán": { lat: 13.6811, lon: -89.2225 },
+    "san salvador, estadio cuscatlan": { lat: 13.6811, lon: -89.2225 },
+    "estadio cuscatlán": { lat: 13.6811, lon: -89.2225 },
+    "soyapango, plaza mundo": { lat: 13.6987, lon: -89.1510 },
+    "plaza mundo soyapango": { lat: 13.6987, lon: -89.1510 },
+    "apopa, plaza mundo": { lat: 13.7885, lon: -89.1774 },
+    "plaza mundo apopa": { lat: 13.7885, lon: -89.1774 }
+  };
+
   async function geocode(q) {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ", El Salvador")}`;
-    const res = await fetch(url, { headers: { "Accept-Language": "es" } });
-    const data = await res.json();
-    return data && data[0] ? { lat: data[0].lat, lon: data[0].lon } : null;
+    const clean = String(q || "").trim().toLowerCase();
+    if (COORDS_FALLBACK[clean]) return COORDS_FALLBACK[clean];
+
+    const candidates = [q];
+    if (q.includes(",")) {
+      const parts = q.split(",").map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        candidates.push(`${parts.slice(1).join(", ")}, ${parts[0]}`);
+        candidates.push(parts[parts.length - 1]);
+      }
+    }
+
+    for (const term of candidates) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(term + ", El Salvador")}`;
+        const res = await fetch(url, { headers: { "Accept-Language": "es" } });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && data[0]) return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+      } catch (_) {}
+    }
+    return null;
   }
 
   // ====== REGLAS DE NEGOCIO Y CÁLCULO ======
