@@ -257,44 +257,64 @@
     }
 
     @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.3in;
+      }
       html, body {
-        width: 8.5in;
-        height: 11in;
+        width: 100% !important;
+        height: auto !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
+        overflow: visible !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      body * { visibility: hidden !important; }
-      #pdf-modal, #pdf-modal * { visibility: visible !important; }
+      /* Ocultar por completo del flujo para NO generar páginas en blanco */
+      header, .container, .modal-toolbar {
+        display: none !important;
+      }
       #pdf-modal {
+        display: block !important;
         position: static !important;
+        inset: auto !important;
         background: #fff !important;
         backdrop-filter: none !important;
         padding: 0 !important;
         margin: 0 !important;
-        display: block !important;
         overflow: visible !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      #pdf-modal.hidden {
+        display: block !important;
       }
       .modal-content {
         box-shadow: none !important;
         border-radius: 0 !important;
         max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
         background: #fff !important;
       }
-      .modal-toolbar { display: none !important; }
       .modal-body {
         padding: 0 !important;
+        margin: 0 !important;
         max-height: none !important;
         overflow: visible !important;
+      }
+      #pdf-print-area {
+        margin: 0 !important;
+        padding: 0 !important;
       }
       #pdf-template {
         border: none !important;
         box-shadow: none !important;
         max-width: 100% !important;
         width: 100% !important;
-        padding: 10px 14px !important;
+        padding: 8px 12px !important;
         margin: 0 !important;
         font-size: 11.5px !important;
         page-break-inside: avoid !important;
@@ -1246,11 +1266,14 @@ WhatsApp: +503 7908-2488`;
   }
 
   function cargarCotizacion(id) {
-    const q = cotizacionesBD.find(x => x.id === id);
-    if (!q) return;
-    document.getElementById("in-cot-num").value = q.id;
+    const q = cotizacionesBD.find(x => String(x.id).trim() === String(id).trim());
+    if (!q) {
+      alert("No se encontró la cotización " + id);
+      return;
+    }
+    document.getElementById("in-cot-num").value = q.id || "";
     document.getElementById("in-cliente").value = q.cliente || "";
-    document.getElementById("in-fecha-emision").value = q.fechaEmision || "";
+    document.getElementById("in-fecha-emision").value = formatDateShort(q.fechaEmision) || new Date().toISOString().split("T")[0];
     document.getElementById("in-fecha-servicio").value = q.fechaServicio || "";
     document.getElementById("in-pasajeros").value = q.pasajeros || 12;
     document.getElementById("in-vehiculo").value = q.vehiculo || "Toyota Hiace 2027";
@@ -1258,14 +1281,27 @@ WhatsApp: +503 7908-2488`;
     document.getElementById("in-estado").value = q.estado || "Emitida";
     document.getElementById("in-observaciones").value = q.observaciones || "";
     document.getElementById("in-nota-condicion").value = q.notaCondicion || "";
-    tramos = q.tramos && q.tramos.length ? JSON.parse(JSON.stringify(q.tramos)) : tramos;
+
+    let parsedTramos = q.tramos;
+    if (typeof parsedTramos === "string") {
+      try { parsedTramos = JSON.parse(parsedTramos); } catch (_) { parsedTramos = []; }
+    }
+    if (Array.isArray(parsedTramos) && parsedTramos.length > 0) {
+      tramos = JSON.parse(JSON.stringify(parsedTramos));
+    } else {
+      tramos = [{ origen: "", destino: "", hora: "06:00", kmIda: 0, duracionMin: 0, fuente: "Cargada" }];
+    }
+
     document.getElementById("main-origen").value = tramos[0].origen || "";
     document.getElementById("main-destino").value = tramos[0].destino || "";
     document.getElementById("main-km").value = tramos[0].kmIda || 0;
     document.getElementById("in-hora-salida").value = tramos[0].hora || "06:00";
+
     renderTramosAdicionales();
     calcular();
-    showTab("simulador", document.querySelector("nav button"));
+    const simBtn = document.querySelector("nav button");
+    showTab("simulador", simBtn);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   // ====== SINCRONIZACIÓN CON SHEETS ======
@@ -1304,22 +1340,42 @@ WhatsApp: +503 7908-2488`;
   }
 
   // ====== TABLAS Y UTILIDADES ======
+  function formatDateShort(raw) {
+    if (!raw) return "";
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+    return s;
+  }
+
   function renderHistorialTabla() {
     document.getElementById("count-bd").textContent = cotizacionesBD.length;
-    document.getElementById("tbody-historial").innerHTML = cotizacionesBD.map(q => `
+    document.getElementById("tbody-historial").innerHTML = cotizacionesBD.map((q, idx) => `
       <tr>
         <td><strong>${escapeHtml(q.id)}</strong></td>
-        <td>${escapeHtml(q.fechaEmision)}</td>
+        <td>${escapeHtml(formatDateShort(q.fechaEmision))}</td>
         <td>${escapeHtml(q.cliente || "-")}</td>
-        <td>${q.tramos ? q.tramos.length : 0}</td>
+        <td>${Array.isArray(q.tramos) ? q.tramos.length : 0}</td>
         <td class="text-right"><strong>${fmtUSD(q.totalCliente)}</strong></td>
-        <td><span class="badge badge-ok">${escapeHtml(q.estado)}</span></td>
+        <td><span class="badge badge-ok">${escapeHtml(q.estado || "Emitida")}</span></td>
         <td>
-          <button class="btn btn-outline btn-sm" onclick="cargarCotizacion('${escapeHtml(q.id)}')">Abrir</button>
-          <button class="btn btn-danger btn-sm" onclick="eliminarCotizacion('${escapeHtml(q.id)}')">Eliminar</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="cargarCotizacionPorIndice(${idx})">Abrir</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="eliminarCotizacion('${escapeHtml(q.id)}')">Eliminar</button>
         </td>
       </tr>
     `).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No hay cotizaciones guardadas.</td></tr>`;
+  }
+
+  function cargarCotizacionPorIndice(idx) {
+    const q = cotizacionesBD[idx];
+    if (!q) return;
+    cargarCotizacion(q.id);
   }
 
   function renderRutasTabla() {
