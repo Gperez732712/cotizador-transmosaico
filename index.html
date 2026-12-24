@@ -178,8 +178,8 @@
       background: #f8fafc; margin-bottom: 8px;
     }
     .tramo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--navy); gap: 8px; flex-wrap: wrap; }
-    .tramo-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #334155; cursor: pointer; text-transform: none; margin: 0; }
-    .tramo-check input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--green); cursor: pointer; }
+    .tramo-check { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #065f46; background: #ecfdf5; border: 1px solid #6ee7b7; padding: 4px 9px; border-radius: 7px; cursor: pointer; text-transform: none; margin: 0; }
+    .tramo-check input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--green); cursor: pointer; }
 
     /* ===== BADGES ===== */
     .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
@@ -474,7 +474,7 @@
             </div>
             <div>
               <label>Cotización N.°</label>
-              <input type="text" id="in-cot-num" value="AUTO" oninput="renderPDFPreview()" />
+              <input type="text" id="in-cot-num" value="TM-2026-001" oninput="renderPDFPreview()" />
             </div>
           </div>
           <div class="row-2">
@@ -755,6 +755,7 @@
     calcular();
     renderRutasTabla();
     renderHistorialTabla();
+    document.getElementById("in-cot-num").value = calcularSiguienteCorrelativoLocal();
   });
 
   function showTab(tab, btn) {
@@ -1374,8 +1375,10 @@ WhatsApp: +503 7908-2488`;
       const detalles = [];
       let officialId = quote.id;
 
+      const esNueva = !cotizacionesBD.some(q => String(q.id).trim() === String(quote.id).trim());
+      const quoteParaBD = esNueva ? Object.assign({}, quote, { id: "AUTO" }) : quote;
       if (isValidExecUrl(config.urlBD)) {
-        const resBD = await postToAppsScript(config.urlBD, { action: "saveQuote", quote });
+        const resBD = await postToAppsScript(config.urlBD, { action: "saveQuote", quote: quoteParaBD });
         if (resBD && resBD.ok && !resBD.opaque) {
           if (resBD.id) {
             officialId = String(resBD.id).trim();
@@ -1448,8 +1451,22 @@ WhatsApp: +503 7908-2488`;
     eliminarCotizacion(document.getElementById("in-cot-num").value.trim());
   }
 
-  function nuevaCotizacion() {
-    document.getElementById("in-cot-num").value = "AUTO";
+  function calcularSiguienteCorrelativoLocal() {
+    const year = new Date().getFullYear();
+    const prefix = `TM-${year}-`;
+    let maxNum = 0;
+    (cotizacionesBD || []).forEach(q => {
+      const val = String(q.id || "").trim();
+      if (val.startsWith(prefix)) {
+        const num = parseInt(val.replace(prefix, ""), 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      }
+    });
+    return prefix + String(maxNum + 1).padStart(3, "0");
+  }
+
+    function nuevaCotizacion() {
+    document.getElementById("in-cot-num").value = calcularSiguienteCorrelativoLocal();
     document.getElementById("in-cliente").value = "";
     document.getElementById("in-observaciones").value = "";
     document.getElementById("in-nota-condicion").value = "";
