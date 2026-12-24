@@ -478,10 +478,10 @@
           <div class="row-2">
             <div>
               <label>Fecha del servicio</label>
-              <input type="text" id="in-fecha-servicio" value="23 de diciembre de 2026" oninput="renderPDFPreview()" />
+              <input type="date" id="in-fecha-servicio" value="2026-12-23" onchange="renderPDFPreview()" />
             </div>
             <div>
-              <label>Hora de salida</label>
+              <label>Hora de salida <span id="lbl-hora-ampm" style="color:var(--green); float:right; text-transform:none; font-weight:700;">06:00 am</span></label>
               <input type="time" id="in-hora-salida" value="06:00" oninput="syncTramoPrincipal()" />
             </div>
           </div>
@@ -747,6 +747,8 @@
     document.getElementById("cfg-url-rutas").value = config.urlRutas;
     document.getElementById("cfg-url-bd").value = config.urlBD;
     cargarSupuestosUI();
+    const lblHoraInit = document.getElementById("lbl-hora-ampm");
+    if (lblHoraInit) lblHoraInit.textContent = format24hAmPm(document.getElementById("in-hora-salida").value || "06:00");
     renderTramosAdicionales();
     calcular();
     renderRutasTabla();
@@ -772,6 +774,8 @@
     tramos[0].destino = document.getElementById("main-destino").value;
     tramos[0].kmIda = parseFloat(document.getElementById("main-km").value) || 0;
     tramos[0].hora = document.getElementById("in-hora-salida").value || "06:00";
+    const lblHora = document.getElementById("lbl-hora-ampm");
+    if (lblHora) lblHora.textContent = format24hAmPm(tramos[0].hora);
     calcular();
   }
 
@@ -1118,7 +1122,7 @@
       <tr>
         <td>${String(i + 1).padStart(2, "0")}</td>
         <td>${escapeHtml(fechaServicio)}</td>
-        <td>${format12h(t.hora)}</td>
+        <td>${format24hAmPm(t.hora)}</td>
         <td>${escapeHtml(t.origen)}</td>
         <td>${escapeHtml(t.destino)}</td>
       </tr>
@@ -1228,7 +1232,7 @@
     const obs = document.getElementById("in-observaciones").value.trim();
 
     const detalleTramos = tramos.map((t, i) =>
-      `${i + 1}. ${t.origen} → ${t.destino} (${format12h(t.hora)})`
+      `${i + 1}. ${t.origen} → ${t.destino} (${format24hAmPm(t.hora)})`
     ).join("\n");
 
     const msg =
@@ -1435,7 +1439,7 @@ WhatsApp: +503 7908-2488`;
     document.getElementById("in-cot-num").value = q.id || "";
     document.getElementById("in-cliente").value = q.cliente || "";
     document.getElementById("in-fecha-emision").value = formatDateShort(q.fechaEmision) || new Date().toISOString().split("T")[0];
-    document.getElementById("in-fecha-servicio").value = q.fechaServicio || "";
+    document.getElementById("in-fecha-servicio").value = formatDateShort(q.fechaServicio) || "";
     document.getElementById("in-pasajeros").value = q.pasajeros || 12;
     document.getElementById("in-vehiculo").value = q.vehiculo || "Toyota Hiace 2027";
     document.getElementById("in-modalidad").value = q.modalidad || "Transporte privado";
@@ -1457,6 +1461,8 @@ WhatsApp: +503 7908-2488`;
     document.getElementById("main-destino").value = tramos[0].destino || "";
     document.getElementById("main-km").value = tramos[0].kmIda || 0;
     document.getElementById("in-hora-salida").value = tramos[0].hora || "06:00";
+    const lblHoraLoad = document.getElementById("lbl-hora-ampm");
+    if (lblHoraLoad) lblHoraLoad.textContent = format24hAmPm(tramos[0].hora || "06:00");
 
     renderTramosAdicionales();
     calcular();
@@ -1625,6 +1631,15 @@ WhatsApp: +503 7908-2488`;
 
   function isValidExecUrl(u) { return u && u.startsWith("https://script.google.com/") && u.includes("/exec"); }
   function fmtUSD(n) { return "$" + (Number(n) || 0).toFixed(2); }
+  function format24hAmPm(hhmm) {
+    if (!hhmm) return "";
+    const parts = hhmm.split(":");
+    const h = parseInt(parts[0], 10);
+    const m = String(parseInt(parts[1], 10) || 0).padStart(2, "0");
+    if (isNaN(h)) return hhmm;
+    const ampm = h >= 12 ? "pm" : "am";
+    return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+  }
   function format12h(hhmm) {
     if (!hhmm) return "";
     let [h, m] = hhmm.split(":").map(Number);
