@@ -1331,25 +1331,44 @@ WhatsApp: +503 7908-2488`;
     renderHistorialTabla();
 
     // Enviar cotización a BD_Cotizaciones_Transmosaico (hoja Cotizaciones)
+    const promesas = [];
     if (isValidExecUrl(config.urlBD)) {
-      postToAppsScript(config.urlBD, { action: "saveQuote", quote });
+      promesas.push(postToAppsScript(config.urlBD, { action: "saveQuote", quote }));
     }
     // Enviar cotización también a Plantilla Transpórte Mosaico (hoja Cotizacion / Cotizaciones)
     if (isValidExecUrl(config.urlRutas)) {
-      postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote });
+      promesas.push(postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote }));
     }
-    alert(`Cotización ${id} guardada correctamente en local, enviada a BD_Cotizaciones_Transmosaico y sincronizada con Plantilla Transpórte Mosaico.`);
+    Promise.allSettled(promesas).then(() => {
+      alert(`Cotización ${id} guardada correctamente en local, enviada a BD_Cotizaciones_Transmosaico y sincronizada con Plantilla Transpórte Mosaico.`);
+    });
   }
 
-  function eliminarCotizacion(id) {
-    if (!confirm(`¿Eliminar la cotización ${id}?`)) return;
-    cotizacionesBD = cotizacionesBD.filter(q => q.id !== id);
+  async function eliminarCotizacion(id) {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) { alert("No hay una cotización seleccionada para eliminar."); return; }
+    const quoteToDelete = cotizacionesBD.find(q => String(q.id).trim() === cleanId);
+    if (!confirm(`¿Eliminar la cotización ${cleanId} del simulador y de ambos archivos de Google Sheets?`)) return;
+
+    cotizacionesBD = cotizacionesBD.filter(q => String(q.id).trim() !== cleanId);
     localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
     renderHistorialTabla();
 
+    const tareas = [];
+    // 1) Eliminar en BD_Cotizaciones_Transmosaico (hoja Cotizaciones)
     if (isValidExecUrl(config.urlBD)) {
-      postToAppsScript(config.urlBD, { action: "deleteQuote", id });
+      tareas.push(postToAppsScript(config.urlBD, { action: "deleteQuote", id: cleanId }));
     }
+    // 2) Eliminar en Plantilla Transpórte Mosaico (hoja Cotizacion / Cotizaciones)
+    if (isValidExecUrl(config.urlRutas)) {
+      tareas.push(postToAppsScript(config.urlRutas, {
+        action: "deleteQuoteFromPlantilla",
+        id: cleanId,
+        tramos: quoteToDelete && Array.isArray(quoteToDelete.tramos) ? quoteToDelete.tramos : []
+      }));
+    }
+    await Promise.allSettled(tareas);
+    alert(`Cotización ${cleanId} eliminada localmente y enviada la orden de borrado a ambos archivos de Google Sheets.`);
   }
 
   function eliminarCotizacionActual() {
@@ -1499,21 +1518,26 @@ WhatsApp: +503 7908-2488`;
     `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay rutas registradas.</td></tr>`;
   }
 
-  function eliminarRuta(idx) {
+  async function eliminarRuta(idx) {
     const r = rutasCatalogo[idx];
     if (!r) return;
-    if (!confirm(`¿Eliminar la ruta "${r.origen} → ${r.destino}" del catálogo y de Google Sheets?`)) return;
+    if (!confirm(`¿Eliminar la ruta "${r.origen} → ${r.destino}" del catálogo y de la hoja Costeo de rutas en Google Sheets?`)) return;
 
     rutasCatalogo.splice(idx, 1);
     localStorage.setItem(STORAGE_KEYS.RUTAS, JSON.stringify(rutasCatalogo));
     renderRutasTabla();
 
     if (isValidExecUrl(config.urlRutas)) {
-      postToAppsScript(config.urlRutas, {
+      const resp = await postToAppsScript(config.urlRutas, {
         action: "deleteRoute",
-        origen: r.origen,
-        destino: r.destino
+        origen: String(r.origen || "").trim(),
+        destino: String(r.destino || "").trim()
       });
+      if (resp && resp.ok === false && resp.error) {
+        alert("Aviso desde Google Sheets (Costeo de rutas): " + resp.error);
+      } else {
+        alert(`Ruta "${r.origen} → ${r.destino}" eliminada del catálogo y de la hoja Costeo de rutas.`);
+      }
     }
   }
 
