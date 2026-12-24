@@ -894,15 +894,22 @@
       const geo1 = await geocode(t.origen);
       const geo2 = await geocode(t.destino);
       if (!geo1 || !geo2) {
-        t.fuente = "Sin coordenadas";
-        if (!silent) alert("No se encontraron coordenadas para uno de los puntos. Puedes editar los km manualmente.");
+        t.fuente = "Error de escritura";
+        t.kmIda = 0;
+        if (idx === 0) document.getElementById("main-km").value = 0;
+        renderTramosAdicionales();
+        calcular();
+        if (!silent) alert("⚠️ Error de escritura: no se encontraron los kilómetros para \"" + (!geo1 ? t.origen : t.destino) + "\". Verifica el nombre de la ciudad, distrito, departamento o país.");
         return;
       }
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${geo1.lon},${geo1.lat};${geo2.lon},${geo2.lat}?overview=false`;
       const res = await fetch(osrmUrl);
       const data = await res.json();
       if (data.code !== "Ok" || !data.routes.length) {
-        if (!silent) alert("OSRM no pudo calcular la ruta.");
+        t.fuente = "Error de escritura";
+        renderTramosAdicionales();
+        calcular();
+        if (!silent) alert("⚠️ Error de escritura: no se encontraron los kilómetros para esta ruta. Verifica los nombres ingresados.");
         return;
       }
       const km = Number((data.routes[0].distance / 1000).toFixed(2));
@@ -1382,6 +1389,7 @@ WhatsApp: +503 7908-2488`;
         }
       }
       alert(`Cotización ${id} guardada en local.\n\nResultado en Google Sheets:\n` + detalles.join("\n"));
+      nuevaCotizacion();
     })();
   }
 
