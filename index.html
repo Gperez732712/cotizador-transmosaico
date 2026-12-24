@@ -1330,18 +1330,31 @@ WhatsApp: +503 7908-2488`;
     localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
     renderHistorialTabla();
 
-    // Enviar cotización a BD_Cotizaciones_Transmosaico (hoja Cotizaciones)
-    const promesas = [];
-    if (isValidExecUrl(config.urlBD)) {
-      promesas.push(postToAppsScript(config.urlBD, { action: "saveQuote", quote }));
-    }
-    // Enviar cotización también a Plantilla Transpórte Mosaico (hoja Cotizacion / Cotizaciones)
-    if (isValidExecUrl(config.urlRutas)) {
-      promesas.push(postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote }));
-    }
-    Promise.allSettled(promesas).then(() => {
-      alert(`Cotización ${id} guardada correctamente en local, enviada a BD_Cotizaciones_Transmosaico y sincronizada con Plantilla Transpórte Mosaico.`);
-    });
+    // Enviar cotización a AMBOS archivos y validar la respuesta real de cada uno
+    (async () => {
+      const detalles = [];
+      if (isValidExecUrl(config.urlBD)) {
+        const resBD = await postToAppsScript(config.urlBD, { action: "saveQuote", quote });
+        if (resBD && resBD.ok && !resBD.opaque) {
+          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ✅ Guardada");
+        } else if (resBD && resBD.opaque) {
+          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
+        } else {
+          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ❌ Error (" + (resBD && (resBD.error || resBD.status) || "sin respuesta") + ")");
+        }
+      }
+      if (isValidExecUrl(config.urlRutas)) {
+        const resPlantilla = await postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote });
+        if (resPlantilla && resPlantilla.ok && !resPlantilla.opaque) {
+          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ✅ Guardada");
+        } else if (resPlantilla && resPlantilla.opaque) {
+          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
+        } else {
+          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ❌ Error (" + (resPlantilla && (resPlantilla.error || resPlantilla.status) || "sin respuesta") + ")");
+        }
+      }
+      alert(`Cotización ${id} guardada en local.\n\nResultado en Google Sheets:\n` + detalles.join("\n"));
+    })();
   }
 
   async function eliminarCotizacion(id) {
