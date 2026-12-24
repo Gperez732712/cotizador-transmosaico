@@ -472,7 +472,7 @@
             </div>
             <div>
               <label>Cotización N.°</label>
-              <input type="text" id="in-cot-num" value="TM-2026-001" oninput="renderPDFPreview()" />
+              <input type="text" id="in-cot-num" value="AUTO" oninput="renderPDFPreview()" />
             </div>
           </div>
           <div class="row-2">
@@ -1302,8 +1302,8 @@ WhatsApp: +503 7908-2488`;
   }
 
   function guardarCotizacion() {
-    const id = document.getElementById("in-cot-num").value.trim();
-    if (!id) { alert("Ingresa un número de cotización."); return; }
+    const rawId = document.getElementById("in-cot-num").value.trim();
+    const id = rawId || "AUTO";
 
     // Sincronizar también cualquier tramo que sea ruta nueva (OSRM / manual / no existente en hoja Costeo de rutas)
     const cat = document.getElementById("in-categoria").value || "Local";
@@ -1358,37 +1358,47 @@ WhatsApp: +503 7908-2488`;
       tramos: JSON.parse(JSON.stringify(tramos))
     };
 
-    const idx = cotizacionesBD.findIndex(q => q.id === id);
-    if (idx >= 0) cotizacionesBD[idx] = quote;
-    else cotizacionesBD.unshift(quote);
-
-    localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
-    renderHistorialTabla();
-
-    // Enviar cotización a AMBOS archivos y validar la respuesta real de cada uno
+    // Enviar primero a BD_Cotizaciones_Transmosaico para obtener el correlativo oficial con LockService
     (async () => {
       const detalles = [];
+      let officialId = quote.id;
+
       if (isValidExecUrl(config.urlBD)) {
         const resBD = await postToAppsScript(config.urlBD, { action: "saveQuote", quote });
         if (resBD && resBD.ok && !resBD.opaque) {
-          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ✅ Guardada");
+          if (resBD.id) {
+            officialId = String(resBD.id).trim();
+            quote.id = officialId;
+            document.getElementById("in-cot-num").value = officialId;
+          }
+          detalles.push(`• BD_Cotizaciones_Transmosaico (Cotizaciones): ✅ Guardada (${officialId})`);
         } else if (resBD && resBD.opaque) {
           detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
         } else {
           detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ❌ Error (" + (resBD && (resBD.error || resBD.status) || "sin respuesta") + ")");
         }
       }
+
+      // Actualizar historial local con el ID oficial asignado
+      const idx = cotizacionesBD.findIndex(q => q.id === officialId);
+      if (idx >= 0) cotizacionesBD[idx] = quote;
+      else cotizacionesBD.unshift(quote);
+      localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
+      renderHistorialTabla();
+
+      // Enviar a Plantilla Transpórte Mosaico usando el mismo ID oficial
       if (isValidExecUrl(config.urlRutas)) {
         const resPlantilla = await postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote });
         if (resPlantilla && resPlantilla.ok && !resPlantilla.opaque) {
-          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ✅ Guardada");
+          detalles.push(`• Plantilla Transpórte Mosaico (Cotizaciones): ✅ Guardada (${officialId})`);
         } else if (resPlantilla && resPlantilla.opaque) {
           detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
         } else {
           detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ❌ Error (" + (resPlantilla && (resPlantilla.error || resPlantilla.status) || "sin respuesta") + ")");
         }
       }
-      alert(`Cotización ${id} guardada en local.\n\nResultado en Google Sheets:\n` + detalles.join("\n"));
+
+      alert(`Cotización ${officialId} guardada.\n\nResultado en Google Sheets:\n` + detalles.join("\n"));
       nuevaCotizacion();
     })();
   }
@@ -1425,8 +1435,7 @@ WhatsApp: +503 7908-2488`;
   }
 
   function nuevaCotizacion() {
-    const next = cotizacionesBD.length + 1;
-    document.getElementById("in-cot-num").value = `TM-2026-${String(next).padStart(3, "0")}`;
+    document.getElementById("in-cot-num").value = "AUTO";
     document.getElementById("in-cliente").value = "";
     document.getElementById("in-observaciones").value = "";
     document.getElementById("in-nota-condicion").value = "";
