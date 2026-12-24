@@ -177,7 +177,9 @@
       border: 1px solid var(--border); border-radius: 10px; padding: 10px;
       background: #f8fafc; margin-bottom: 8px;
     }
-    .tramo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--navy); }
+    .tramo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--navy); gap: 8px; flex-wrap: wrap; }
+    .tramo-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #334155; cursor: pointer; text-transform: none; margin: 0; }
+    .tramo-check input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--green); cursor: pointer; }
 
     /* ===== BADGES ===== */
     .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
@@ -799,7 +801,13 @@
         <div class="tramo-item">
           <div class="tramo-header">
             <span>Tramo ${String(i + 1).padStart(2, "0")} <span class="badge badge-ok" style="margin-left:4px;">${t.fuente || "Manual"}</span></span>
-            <button class="btn btn-danger btn-sm" onclick="eliminarTramo(${i})">✕</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="tramo-check" title="Incluir este tramo en el PDF y mensaje de WhatsApp">
+                <input type="checkbox" ${t.incluir !== false ? "checked" : ""} onchange="tramos[${i}].incluir = this.checked; renderPDFPreview();" />
+                Incluir en PDF / WhatsApp
+              </label>
+              <button class="btn btn-danger btn-sm" onclick="eliminarTramo(${i})">✕</button>
+            </div>
           </div>
           <div class="row-2">
             <div><label>Origen</label><input type="text" value="${escapeHtml(t.origen)}" onchange="tramos[${i}].origen=this.value; calcular();" /></div>
@@ -825,7 +833,8 @@
       hora: "12:00",
       kmIda: 0,
       duracionMin: 0,
-      fuente: "Pendiente"
+      fuente: "Pendiente",
+      incluir: true
     });
     renderTramosAdicionales();
     calcular();
@@ -1123,9 +1132,10 @@
     const notaCond = document.getElementById("in-nota-condicion").value.trim();
     const obs = document.getElementById("in-observaciones").value.trim();
     const pasajeros = document.getElementById("in-pasajeros").value || 12;
-    const puntoFinal = tramos.length ? tramos[tramos.length - 1].destino : "";
+    const tramosVisibles = tramos.filter((t, i) => i === 0 || t.incluir !== false);
+    const puntoFinal = tramosVisibles.length ? tramosVisibles[tramosVisibles.length - 1].destino : "";
 
-    const filasTramos = tramos.map((t, i) => `
+    const filasTramos = tramosVisibles.map((t, i) => `
       <tr>
         <td>${String(i + 1).padStart(2, "0")}</td>
         <td>${escapeHtml(fechaServicio)}</td>
@@ -1238,7 +1248,8 @@
     const fechaServicio = document.getElementById("in-fecha-servicio").value;
     const obs = document.getElementById("in-observaciones").value.trim();
 
-    const detalleTramos = tramos.map((t, i) =>
+    const tramosWA = tramos.filter((t, i) => i === 0 || t.incluir !== false);
+    const detalleTramos = tramosWA.map((t, i) =>
       `${i + 1}. ${t.origen} → ${t.destino} (${format24hAmPm(t.hora)})`
     ).join("\n");
 
@@ -1428,6 +1439,9 @@ WhatsApp: +503 7908-2488`;
     }
     await Promise.allSettled(tareas);
     alert(`Cotización ${cleanId} eliminada localmente y enviada la orden de borrado a ambos archivos de Google Sheets.`);
+    if (document.getElementById("in-cot-num").value.trim() === cleanId) {
+      nuevaCotizacion();
+    }
   }
 
   function eliminarCotizacionActual() {
