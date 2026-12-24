@@ -899,11 +899,7 @@
       renderRutasTabla();
 
       if (isValidExecUrl(config.urlRutas)) {
-        fetch(config.urlRutas, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({ action: "addRoute", route: newRoute })
-        }).catch(() => {});
+        await enviarRutaASheets(newRoute);
       }
 
       renderTramosAdicionales();
@@ -1234,16 +1230,40 @@ WhatsApp: +503 7908-2488`;
     });
   }
 
+  // ====== HELPER INTEGRACIÓN APPS SCRIPT (CORS-SAFE) ======
+  async function postToAppsScript(url, payload) {
+    if (!isValidExecUrl(url)) return { ok: false, skipped: true };
+    const bodyStr = JSON.stringify(payload);
+    try {
+      // text/plain evita el preflight CORS en Google Apps Script y permite leer la respuesta JSON
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: bodyStr
+      });
+      if (res.ok) {
+        try { return await res.json(); } catch (_) { return { ok: true }; }
+      }
+      return { ok: false, status: res.status };
+    } catch (_) {
+      // Respaldo no-cors en caso de restricción del navegador
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: bodyStr
+        });
+        return { ok: true, opaque: true };
+      } catch (e2) {
+        return { ok: false, error: e2.message };
+      }
+    }
+  }
+
   // ====== GUARDAR / ELIMINAR EN BD ======
   async function enviarRutaASheets(routeObj) {
-    if (!isValidExecUrl(config.urlRutas)) return;
-    try {
-      await fetch(config.urlRutas, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "addRoute", route: routeObj })
-      });
-    } catch (_) {}
+    return await postToAppsScript(config.urlRutas, { action: "addRoute", route: routeObj });
   }
 
   function guardarCotizacion() {
@@ -1310,14 +1330,15 @@ WhatsApp: +503 7908-2488`;
     localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
     renderHistorialTabla();
 
+    // Enviar cotización a BD_Cotizaciones_Transmosaico (hoja Cotizaciones)
     if (isValidExecUrl(config.urlBD)) {
-      fetch(config.urlBD, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "saveQuote", quote })
-      }).catch(() => {});
+      postToAppsScript(config.urlBD, { action: "saveQuote", quote });
     }
-    alert(`Cotización ${id} guardada correctamente en local y enviada a BD_Cotizaciones_Transmosaico.`);
+    // Enviar cotización también a Plantilla Transpórte Mosaico (hoja Cotizacion / Cotizaciones)
+    if (isValidExecUrl(config.urlRutas)) {
+      postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote });
+    }
+    alert(`Cotización ${id} guardada correctamente en local, enviada a BD_Cotizaciones_Transmosaico y sincronizada con Plantilla Transpórte Mosaico.`);
   }
 
   function eliminarCotizacion(id) {
@@ -1327,11 +1348,7 @@ WhatsApp: +503 7908-2488`;
     renderHistorialTabla();
 
     if (isValidExecUrl(config.urlBD)) {
-      fetch(config.urlBD, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "deleteQuote", id })
-      }).catch(() => {});
+      postToAppsScript(config.urlBD, { action: "deleteQuote", id });
     }
   }
 
@@ -1492,15 +1509,11 @@ WhatsApp: +503 7908-2488`;
     renderRutasTabla();
 
     if (isValidExecUrl(config.urlRutas)) {
-      fetch(config.urlRutas, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({
-          action: "deleteRoute",
-          origen: r.origen,
-          destino: r.destino
-        })
-      }).catch(() => {});
+      postToAppsScript(config.urlRutas, {
+        action: "deleteRoute",
+        origen: r.origen,
+        destino: r.destino
+      });
     }
   }
 
