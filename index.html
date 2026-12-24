@@ -24,6 +24,23 @@
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
 
+        /* ===== AVISO DE SINCRONIZACIÓN ===== */
+    .sync-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #2563eb;
+      color: #1e3a8a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sync-note strong { color: #1d4ed8; }
+
     /* ===== HEADER (fiel a captura) ===== */
     header {
       background: linear-gradient(135deg, #07192b 0%, #0d2c4a 100%);
@@ -272,7 +289,7 @@
         print-color-adjust: exact !important;
       }
       /* Ocultar por completo del flujo para NO generar páginas en blanco */
-      header, .container, .modal-toolbar {
+      header, .container, .modal-toolbar, .sync-note {
         display: none !important;
       }
       #pdf-modal {
@@ -350,6 +367,13 @@
 </header>
 
 <div class="container">
+
+  <div class="sync-note">
+    <span style="font-size:15px;">ℹ️</span>
+    <div>
+      <strong>Nota:</strong> Presiona <strong>Sincronizar desde Sheets</strong> y <strong>Cargar desde Sheets</strong> antes de usar para ver la información actualizada.
+    </div>
+  </div>
 
   <!-- ==================== TAB: SIMULADOR ==================== -->
   <div id="tab-simulador">
