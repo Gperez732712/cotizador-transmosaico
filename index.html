@@ -190,7 +190,7 @@
     .kpi.dark .sub { color: #94a3b8; }
 
     /* ===== ACTION BAR ===== */
-    .action-row { display: grid; grid-template-columns: 1fr 1.15fr 1.25fr; gap: 10px; margin-bottom: 16px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1.2fr 1.1fr 1.1fr; gap: 10px; margin-bottom: 16px; }
     @media (max-width: 680px) { .action-row { grid-template-columns: 1fr; } }
 
     /* ===== CHARTS & BREAKDOWN ===== */
@@ -492,9 +492,15 @@
           <h2>2. Datos para Cotización PDF (Cliente)</h2>
           <p class="card-sub">Estos campos llenan automáticamente el formulario oficial <strong>Cotizacion_Transmosaico.pdf</strong>.</p>
 
-          <div class="mb-10">
-            <label>Cliente</label>
-            <input type="text" id="in-cliente" placeholder="Nombre de la empresa o cliente" oninput="renderPDFPreview()" />
+          <div class="row-2">
+            <div>
+              <label>Cliente</label>
+              <input type="text" id="in-cliente" placeholder="Nombre de la empresa o cliente" oninput="renderPDFPreview()" />
+            </div>
+            <div>
+              <label>Teléfono WhatsApp (opcional)</label>
+              <input type="tel" id="in-telefono" placeholder="Ej. 7908-2488 o +503 7908-2488" />
+            </div>
           </div>
           <div class="row-2">
             <div>
@@ -623,8 +629,9 @@
           <!-- Botones de acción (fiel a captura) -->
           <div class="action-row">
             <button class="btn btn-outline" onclick="togglePDFPreview()">👁 Vista Previa PDF</button>
-            <button class="btn btn-navy" onclick="imprimirPDF()">🖨 Imprimir / Guardar PDF (Formato Cliente)</button>
-            <button class="btn btn-green" onclick="copiarWhatsApp()">📋 Copiar resumen para WhatsApp</button>
+            <button class="btn btn-navy" onclick="imprimirPDF()">🖨 Imprimir / Guardar PDF</button>
+            <button class="btn btn-outline" onclick="copiarWhatsApp()">📋 Copiar resumen WA</button>
+            <button class="btn btn-green" onclick="enviarWhatsApp()">📲 Enviar por WhatsApp</button>
           </div>
 
           <!-- Donut + Desglose (fiel a captura) -->
@@ -1268,7 +1275,7 @@
     }, 120);
   }
 
-  function copiarWhatsApp() {
+  function buildWhatsAppMessage() {
     const cliente = document.getElementById("in-cliente").value || "Cliente";
     const cotNum = document.getElementById("in-cot-num").value;
     const fechaServicio = document.getElementById("in-fecha-servicio").value;
@@ -1279,8 +1286,7 @@
       `${i + 1}. ${t.origen} → ${t.destino} (${format24hAmPm(t.hora)})`
     ).join("\n");
 
-    const msg =
-`*TRANSMOSAICO | Grupo Mosaico*
+    return `*TRANSMOSAICO | Grupo Mosaico*
 Cotización N.°: ${cotNum}
 Cliente: ${cliente}
 Fecha del servicio: ${fechaServicio}
@@ -1294,12 +1300,33 @@ ${obs ? `\n*Observaciones:* ${obs}` : ""}
 
 _Tú lo planeas, nosotros te llevamos._
 WhatsApp: +503 7908-2488`;
+  }
 
+  function copiarWhatsApp() {
+    const msg = buildWhatsAppMessage();
     navigator.clipboard.writeText(msg).then(() => {
-      alert("Resumen para WhatsApp copiado al portapapeles.");
+      showToast("📋 Resumen para WhatsApp copiado al portapapeles.", "ok", 3000);
     }).catch(() => {
       prompt("Copia este mensaje para WhatsApp:", msg);
     });
+  }
+
+  function enviarWhatsApp() {
+    let tel = (document.getElementById("in-telefono").value || "").trim();
+    if (!tel) {
+      tel = prompt("Ingresa el número de WhatsApp del cliente (ej. 7908-2488 o +503 7908-2488):", "");
+      if (!tel) return;
+      document.getElementById("in-telefono").value = tel;
+    }
+    let digits = tel.replace(/\D/g, "");
+    if (digits.length === 8) digits = "503" + digits; // Código de país El Salvador por defecto
+    if (digits.length < 8) {
+      alert("Ingresa un número de teléfono válido.");
+      return;
+    }
+    const msg = buildWhatsAppMessage();
+    const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   // ====== HELPER INTEGRACIÓN APPS SCRIPT (CORS-SAFE) ======
@@ -1496,6 +1523,8 @@ WhatsApp: +503 7908-2488`;
     function nuevaCotizacion() {
     document.getElementById("in-cot-num").value = calcularSiguienteCorrelativoLocal();
     document.getElementById("in-cliente").value = "";
+    const elTel = document.getElementById("in-telefono");
+    if (elTel) elTel.value = "";
     document.getElementById("in-observaciones").value = "";
     document.getElementById("in-nota-condicion").value = "";
     tramos = [{ origen: "", destino: "", hora: "06:00", kmIda: 0, duracionMin: 0, fuente: "Nueva" }];
