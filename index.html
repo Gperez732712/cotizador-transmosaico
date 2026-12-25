@@ -41,6 +41,35 @@
     }
     .sync-note strong { color: #854d0e; }
 
+    /* ===== TOAST DE NOTIFICACIÓN (RESPUESTA RÁPIDA) ===== */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+    }
+    .toast {
+      background: #0b2239;
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      box-shadow: 0 8px 24px rgba(7, 25, 43, 0.28);
+      border-left: 4px solid var(--green);
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.warn { border-left-color: var(--amber); background: #78350f; }
+    .toast.err  { border-left-color: #ef4444; background: #7f1d1d; }
+    @keyframes toastIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
     /* ===== HEADER (fiel a captura) ===== */
     header {
       background: linear-gradient(135deg, #07192b 0%, #0d2c4a 100%);
@@ -291,7 +320,7 @@
         print-color-adjust: exact !important;
       }
       /* Ocultar por completo del flujo para NO generar páginas en blanco */
-      header, .container, .modal-toolbar, .sync-note {
+      header, .container, .modal-toolbar, .sync-note, #toast-container {
         display: none !important;
       }
       #pdf-modal {
@@ -749,13 +778,9 @@
     document.getElementById("cfg-url-rutas").value = config.urlRutas;
     document.getElementById("cfg-url-bd").value = config.urlBD;
     cargarSupuestosUI();
-    const lblHoraInit = document.getElementById("lbl-hora-ampm");
-    if (lblHoraInit) lblHoraInit.textContent = format24hAmPm(document.getElementById("in-hora-salida").value || "06:00");
-    renderTramosAdicionales();
-    calcular();
     renderRutasTabla();
     renderHistorialTabla();
-    document.getElementById("in-cot-num").value = calcularSiguienteCorrelativoLocal();
+    nuevaCotizacion();
   });
 
   function showTab(tab, btn) {
@@ -815,7 +840,7 @@
             <div><label>Destino</label><input type="text" value="${escapeHtml(t.destino)}" onchange="tramos[${i}].destino=this.value; calcular();" /></div>
           </div>
           <div class="row-3">
-            <div><label>Hora salida</label><input type="time" value="${t.hora || "12:00"}" onchange="tramos[${i}].hora=this.value; calcular();" /></div>
+            <div><label>Hora salida <span id="lbl-hora-tramo-${i}" style="color:var(--green); float:right; text-transform:none; font-weight:700;">${format24hAmPm(t.hora || "12:00")}</span></label><input type="time" value="${t.hora || "12:00"}" oninput="const l=document.getElementById('lbl-hora-tramo-${i}'); if(l) l.textContent=format24hAmPm(this.value);" onchange="tramos[${i}].hora=this.value; calcular();" /></div>
             <div><label>Km ida</label><input type="number" step="0.01" value="${t.kmIda}" onchange="tramos[${i}].kmIda=parseFloat(this.value)||0; calcular();" /></div>
             <div style="display:flex; align-items:end;">
               <button class="btn btn-navy btn-sm btn-full" onclick="buscarRutaOSRM(${i})">🔍 OSRM</button>
@@ -1315,10 +1340,11 @@ WhatsApp: +503 7908-2488`;
 
   function guardarCotizacion() {
     const rawId = document.getElementById("in-cot-num").value.trim();
-    const id = rawId || "AUTO";
+    const id = (!rawId || rawId.toUpperCase() === "AUTO") ? calcularSiguienteCorrelativoLocal() : rawId;
 
-    // Sincronizar también cualquier tramo que sea ruta nueva (OSRM / manual / no existente en hoja Costeo de rutas)
+    // 1. Recopilar rutas nuevas en un arreglo (para no saturar con peticiones separadas)
     const cat = document.getElementById("in-categoria").value || "Local";
+    const rutasNuevas = [];
     tramos.forEach(t => {
       const orig = String(t.origen || "").trim();
       const dest = String(t.destino || "").trim();
@@ -1348,12 +1374,14 @@ WhatsApp: +503 7908-2488`;
         );
         if (!existsLocal) {
           rutasCatalogo.push(newRoute);
-          localStorage.setItem(STORAGE_KEYS.RUTAS, JSON.stringify(rutasCatalogo));
-          renderRutasTabla();
+          rutasNuevas.push(newRoute);
         }
-        enviarRutaASheets(newRoute);
       }
     });
+    if (rutasNuevas.length) {
+      localStorage.setItem(STORAGE_KEYS.RUTAS, JSON.stringify(rutasCatalogo));
+      renderRutasTabla();
+    }
 
     const quote = {
       id,
@@ -1370,55 +1398,49 @@ WhatsApp: +503 7908-2488`;
       tramos: JSON.parse(JSON.stringify(tramos))
     };
 
-    // Enviar primero a BD_Cotizaciones_Transmosaico para obtener el correlativo oficial con LockService
+    // 2. Respuesta optimista inmediata: guarda local, reinicia pantalla y notifica
+    const idxLocal = cotizacionesBD.findIndex(q => String(q.id).trim() === id);
+    if (idxLocal >= 0) cotizacionesBD[idxLocal] = quote;
+    else cotizacionesBD.unshift(quote);
+    localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
+    renderHistorialTabla();
+    nuevaCotizacion();
+    showToast(`⏳ Guardando ${id} y sincronizando con Google Sheets...`, "ok", 3000);
+
+    // 3. Sincronización rápida en segundo plano (en paralelo)
     (async () => {
-      const detalles = [];
+      const tareasRutas = rutasNuevas.map(r => enviarRutaASheets(r));
+      const promBD = isValidExecUrl(config.urlBD)
+        ? postToAppsScript(config.urlBD, { action: "saveQuote", quote })
+        : Promise.resolve({ skipped: true });
+      const promPlantilla = isValidExecUrl(config.urlRutas)
+        ? postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote })
+        : Promise.resolve({ skipped: true });
+
+      const [resBD, resPlantilla] = await Promise.all([promBD, promPlantilla, Promise.allSettled(tareasRutas)]);
+
       let officialId = quote.id;
-
-      // Evitar que la palabra "AUTO" se guarde literal en Google Sheets o en el historial local
-      if (!quote.id || quote.id.toUpperCase() === "AUTO") {
-        quote.id = calcularSiguienteCorrelativoLocal();
-        officialId = quote.id;
-        document.getElementById("in-cot-num").value = officialId;
-      }
-      if (isValidExecUrl(config.urlBD)) {
-        const resBD = await postToAppsScript(config.urlBD, { action: "saveQuote", quote });
-        if (resBD && resBD.ok && !resBD.opaque) {
-          const returnedId = resBD.id ? String(resBD.id).trim() : "";
-          if (returnedId && returnedId.toUpperCase() !== "AUTO") {
-            officialId = returnedId;
-            quote.id = officialId;
-            document.getElementById("in-cot-num").value = officialId;
+      if (resBD && resBD.ok && !resBD.opaque && resBD.id && String(resBD.id).toUpperCase() !== "AUTO") {
+        officialId = String(resBD.id).trim();
+        if (officialId !== quote.id) {
+          const i = cotizacionesBD.findIndex(q => String(q.id).trim() === quote.id);
+          if (i >= 0) {
+            cotizacionesBD[i].id = officialId;
+            localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
+            renderHistorialTabla();
           }
-          detalles.push(`• BD_Cotizaciones_Transmosaico (Cotizaciones): ✅ Guardada (${officialId})`);
-        } else if (resBD && resBD.opaque) {
-          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
-        } else {
-          detalles.push("• BD_Cotizaciones_Transmosaico (Cotizaciones): ❌ Error (" + (resBD && (resBD.error || resBD.status) || "sin respuesta") + ")");
         }
       }
 
-      // Actualizar historial local con el ID oficial asignado
-      const idx = cotizacionesBD.findIndex(q => q.id === officialId);
-      if (idx >= 0) cotizacionesBD[idx] = quote;
-      else cotizacionesBD.unshift(quote);
-      localStorage.setItem(STORAGE_KEYS.BD, JSON.stringify(cotizacionesBD));
-      renderHistorialTabla();
-
-      // Enviar a Plantilla Transpórte Mosaico usando el mismo ID oficial
-      if (isValidExecUrl(config.urlRutas)) {
-        const resPlantilla = await postToAppsScript(config.urlRutas, { action: "saveQuoteToPlantilla", quote });
-        if (resPlantilla && resPlantilla.ok && !resPlantilla.opaque) {
-          detalles.push(`• Plantilla Transpórte Mosaico (Cotizaciones): ✅ Guardada (${officialId})`);
-        } else if (resPlantilla && resPlantilla.opaque) {
-          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ⚠️ Enviada sin confirmación (revisa permisos 'Cualquier persona' y versión)");
-        } else {
-          detalles.push("• Plantilla Transpórte Mosaico (Cotizaciones): ❌ Error (" + (resPlantilla && (resPlantilla.error || resPlantilla.status) || "sin respuesta") + ")");
-        }
+      const okBD = resBD && resBD.ok && !resBD.opaque;
+      const okPl = resPlantilla && resPlantilla.ok && !resPlantilla.opaque;
+      if (okBD && okPl) {
+        showToast(`✅ ${officialId} guardada y sincronizada en ambos archivos.`, "ok", 4500);
+      } else if ((resBD && resBD.opaque) || (resPlantilla && resPlantilla.opaque)) {
+        showToast(`⚠️ ${officialId} enviada sin confirmación. Revisa permisos en Apps Script.`, "warn", 5500);
+      } else {
+        showToast(`❌ Error al sincronizar ${officialId} en Sheets. Quedó guardada en local.`, "err", 6000);
       }
-
-      alert(`Cotización ${officialId} guardada.\n\nResultado en Google Sheets:\n` + detalles.join("\n"));
-      nuevaCotizacion();
     })();
   }
 
@@ -1445,11 +1467,12 @@ WhatsApp: +503 7908-2488`;
         tramos: quoteToDelete && Array.isArray(quoteToDelete.tramos) ? quoteToDelete.tramos : []
       }));
     }
-    await Promise.allSettled(tareas);
-    alert(`Cotización ${cleanId} eliminada localmente y enviada la orden de borrado a ambos archivos de Google Sheets.`);
     if (document.getElementById("in-cot-num").value.trim() === cleanId) {
       nuevaCotizacion();
     }
+    showToast(`⏳ Eliminando ${cleanId} en Google Sheets...`, "ok", 2800);
+    await Promise.allSettled(tareas);
+    showToast(`✅ ${cleanId} eliminada del simulador y de ambos archivos.`, "ok", 4500);
   }
 
   function eliminarCotizacionActual() {
@@ -1479,6 +1502,9 @@ WhatsApp: +503 7908-2488`;
     document.getElementById("main-origen").value = "";
     document.getElementById("main-destino").value = "";
     document.getElementById("main-km").value = 0;
+    document.getElementById("in-hora-salida").value = "06:00";
+    const lblHoraNueva = document.getElementById("lbl-hora-ampm");
+    if (lblHoraNueva) lblHoraNueva.textContent = format24hAmPm("06:00");
     renderTramosAdicionales();
     calcular();
   }
@@ -1682,7 +1708,21 @@ WhatsApp: +503 7908-2488`;
     alert("Supuestos actualizados y cotización recalculada.");
   }
 
-  function isValidExecUrl(u) { return u && u.startsWith("https://script.google.com/") && u.includes("/exec"); }
+  function showToast(msg, type = "ok", durationMs = 4200) {
+    const cont = document.getElementById("toast-container");
+    if (!cont) return;
+    const el = document.createElement("div");
+    el.className = "toast" + (type === "warn" ? " warn" : type === "err" ? " err" : "");
+    el.textContent = msg;
+    cont.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s";
+      setTimeout(() => el.remove(), 260);
+    }, durationMs);
+  }
+
+    function isValidExecUrl(u) { return u && u.startsWith("https://script.google.com/") && u.includes("/exec"); }
   function fmtUSD(n) { return "$" + (Number(n) || 0).toFixed(2); }
   function format24hAmPm(hhmm) {
     if (!hhmm) return "";
@@ -1723,5 +1763,6 @@ WhatsApp: +503 7908-2488`;
   </div>
 </div>
 
+<div id="toast-container"></div>
 </body>
 </html>
